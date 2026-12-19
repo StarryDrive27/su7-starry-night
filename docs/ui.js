@@ -32,7 +32,27 @@ let guest=null;
 const normalStart=startSound,normalPick=pickSong;
 startSound=function(){if(!guest)normalStart()};
 pickSong=function(i,play=true){stopGuest();normalPick(i,play)};
-function stepSong(n){if(guest)startGuest((guest.i+n+guests.length)%guests.length);else pickSong(s.track+n)}
+// Keep saved and shared local track numbers stable. The streaming single follows Jingle Bells.
+const carol={title:'All I Want for Christmas Is You',artist:'Mariah Carey',id:'6736771',detail:'UMPG',cover:6};
+const carolPlaying=()=>guest?.song===carol;
+function selectCarol(){s.movie=false;startGuest(-1)}
+function stepSong(n){
+ if(guest&&!carolPlaying()){startGuest((guest.i+n+guests.length)%guests.length);return}
+ if(carolPlaying()){pickSong(n===1?2:1);return}
+ if((n===1&&s.track===1)||(n===-1&&s.track===2)){selectCarol();return}
+ pickSong(s.track+n)
+}
+function nextInList(){
+ const menuOpen=!!($('seek')||$('guestToggle'));
+ if(s.loop===2){
+  const options=tracks.map((_,i)=>i).filter(i=>carolPlaying()||i!==s.track);
+  if(!carolPlaying())options.push(-1);
+  const next=options[Math.floor(rnd()*options.length)];if(next===-1)selectCarol();else pickSong(next)
+ }else stepSong(1);
+ if(menuOpen)playlist()
+}
+const localEnded=music.onended;
+music.onended=()=>{if(guest)return;if(s.loop===0||s.loop===2)nextInList();else localEnded()};
 listen('play',streamToggle);listen('next',()=>stepSong(1));listen('prev',()=>stepSong(-1));listen('leave',()=>changeEffect(-1));listen('show',()=>s.mode?(hold.open?returnToClock():launchBell('test',true)):fireShow());
 const through={mode:0,from:0};
 function boot(){
@@ -41,14 +61,16 @@ boot();
 
 function playlist(){
 let song=tracks[s.track],length=music.duration||cues[song[2]]?.d||0;
-const guestControls=guest?'<div class="row"><span class="stack"><b>'+guest.song.title+'</b><small>'+guest.song.artist+' · SoundCloud</small></span><button id="guestToggle" class="soft" data-cmd="guestSwitch">'+(guest.playing?icon('pause')+'暂停':icon('play')+'播放')+'</button></div><div class="pair">'+btn('guestPanel',guest.failed?'重新连接':'播放进度',guest.failed?'reset':'tune')+btn('guestStop','退出彩蛋','close')+'</div><div class="sep"></div>':'';
+const festive=carolPlaying();
+const carolRow='<button class="row song '+(festive?'sel':'')+'" data-cmd="carol"><span class="artwork" style="background-image:url(img/6.webp)"></span><span class="stack"><b style="white-space:normal;line-height:1.3">'+carol.title+'</b><small>Mariah Carey · 在线</small></span><small>4:02</small>'+icon(festive&&guest.playing?'pause':'play')+'</button>';
+const guestControls=guest?'<div class="row"><span class="stack"><b style="white-space:normal;line-height:1.3">'+guest.song.title+'</b><small>'+guest.song.artist+' · SoundCloud</small></span><button id="guestToggle" class="soft" data-cmd="guestSwitch">'+(guest.playing?icon('pause')+'暂停':icon('play')+'播放')+'</button></div><div class="pair">'+btn('guestPanel',guest.failed?'重新连接':'播放进度',guest.failed?'reset':'tune')+btn('guestStop',festive?'停止播放':'退出彩蛋','close')+'</div><div class="sep"></div>':'';
 panel('歌单',(guest?guestControls:'<div class="range"><button id="musicstate" class="round" aria-label="播放或暂停">'+icon(music.paused?'play':'pause')+'</button><small id="elapsed">'+fmt(music.currentTime)+'</small><input aria-label="播放进度" id="seek" type="range" step="0.1" min="0" max="'+length+'" value="'+(music.currentTime||0)+'"><small id="duration">'+fmt(length)+'</small></div>')+'<div class="range">'+icon('speaker')+'<input type="range" id="vol" aria-label="音量" value="'+s.volume+'" min="0" max="1" step=".01"></div><div class="sep"></div>'+
 '<button class="hiddenSong" data-cmd="seventh" aria-label="第七颗星 · SU7 彩蛋菜单">'+icon('spark')+'<span class="stack"><b>第七颗星</b><small>SU7 彩蛋 · 3 首</small></span>'+icon('right')+'</button>'+
-tracks.map(([title,artist,key,img],i)=>'<button class="row song '+(!guest&&i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b class="ell">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>').join('')+
-(guest?'':'<div class="sep"></div>'+options('loop',['列表循环','单曲循环','随机播放','播完即停'],s.loop))+'<div class="pair">'+btn('credits','音乐与致谢','note')+'</div>');
+tracks.map(([title,artist,key,img],i)=>(i===2?carolRow:'')+'<button class="row song '+(!guest&&i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b class="ell">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>').join('')+
+(guest&&!festive?'':'<div class="sep"></div>'+options('loop',['列表循环','单曲循环','随机播放','播完即停'],s.loop))+'<div class="pair">'+btn('credits','音乐与致谢','note')+'</div>');
 $('vol').oninput=e=>{vol(e.target.value);if(guest?.ready)guest.player.setVolume(Math.round(s.volume*100))};if(guest)return;$('seek').oninput=e=>{if(music.readyState>0){music.currentTime=+e.target.value;$('elapsed').textContent=fmt(+e.target.value)}else music.preload='metadata'};listen('musicstate',toggleSound)
 }
-function credits(){panel('音乐与致谢','<p>两首 SU7 彩蛋由 SoundCloud 在线提供，分别选用 DJ铁柱和 DrCorona 发布的版本。</p><p>《Seventh Star》为本页原创配乐。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
+function credits(){panel('音乐与致谢','<p>《All I Want for Christmas Is You》由 Mariah Carey 演唱，使用 UMPG 公开的 SoundCloud 播放器。两首 SU7 彩蛋分别选用 DJ铁柱和 DrCorona 发布的版本。</p><p>《Seventh Star》为本页原创配乐。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
 ['https://www.scottbuckley.com.au/library/electric-dreams/','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100889','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500080','https://www.scottbuckley.com.au/library/starfire/'].map((url,i)=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+tracks[i][0]+'</a> by '+tracks[i][1]+'<br><small>CC BY 4.0 · '+([0,3].includes(i)?'www.scottbuckley.com.au':'incompetech.com')+'</small></p>').join('')+'<div class="sep"></div><p>灵感来自 <a href="https://zwxll.github.io/galaxy-christmas-tree/" target="_blank" rel="noopener">zwxll 的星河粒子圣诞树</a>。本页独立设计和实现，为非官方车主创作。车辆及场景为艺术化示意。</p><p>字体 <a href="type/script-licence.txt">Great Vibes</a>、<a href="type/jost-OFL.txt">Jost</a>　<a href="qr-license.txt">QR Code</a>　<a href="gesture/hand-license.txt">MediaPipe</a></p><div class="pair">'+btn('music','返回歌单')+'</div>')}
 function colors(){return '<div class="colors">'+themes.map(([title,a,b],i)=>'<button data-cmd="palette" data-v="'+i+'" class="'+(i===(s.mode?s.yearTheme:s.theme)?'sel':'')+'"><i style="background:linear-gradient(135deg,'+a+','+b+');box-shadow:0 0 14px '+a+'45"></i>'+title+'</button>').join('')+'</div>'}
 function effects(){
@@ -95,6 +117,7 @@ document.addEventListener('fullscreenchange',()=>{menuShow(!document.fullscreenE
 function command(k,v){let i=+v;switch(k){
 case 'ep':spinExtra(i);break;
 case 'seventh':hiddenMenu();break;
+case 'carol':closePanel();if(carolPlaying())streamToggle();else selectCarol();break;
 case 'guestSwitch':streamToggle();closePanel();break;
 case 'guestPanel':closePanel();if(guest)guest.failed?startGuest(guest.i):revealWidget(guest);break;
 case 'guestStop':stopGuest();playlist();break;
@@ -247,7 +270,7 @@ function streamStatus(g,msg){
  if(guest!==g)return;
  g.status.textContent=msg;
  $('track').textContent=g.song.title;$('by').textContent=g.song.artist+' · SoundCloud';
- $('album').style.backgroundImage='url(img/7.webp)';
+ $('album').style.backgroundImage='url(img/'+(g.song.cover||7)+'.webp)';
  const label=g.playing?'暂停':'播放';
  $('play').innerHTML=icon(g.playing?'pause':'play');$('play').setAttribute('aria-label',label);$('play').title=label;
  if($('guestToggle'))$('guestToggle').innerHTML=icon(g.playing?'pause':'play')+label;
@@ -272,10 +295,10 @@ function streamToggle(){
 }
 function startGuest(i){
  stopGuest();music.pause();
- const song=guests[i],box=document.createElement('section');
+ const song=i===-1?carol:guests[i],box=document.createElement('section');
  box.className='glass';box.setAttribute('aria-label',song.title+' · SoundCloud');
  box.style.cssText='position:absolute;z-index:6;left:max(var(--edgeX),env(safe-area-inset-left));width:min(360px,92vw);bottom:min(38vh,calc(var(--edgeY) + 6em));background:#0b1934f5;padding:8px;border-radius:18px;overflow:hidden;max-height:60vh;overflow-y:auto';
- box.innerHTML='<div style="display:flex;align-items:center;gap:6px;margin:0 2px 6px 8px"><small role="status" style="flex:1;color:#d2e4f9">正在连接音源…</small><button class="round" aria-label="重新加载歌曲">'+icon('reset')+'</button><button class="round" aria-label="收起播放器">'+icon('hide')+'</button><button class="round" aria-label="停止彩蛋">'+icon('close')+'</button></div>';
+ box.innerHTML='<div style="display:flex;align-items:center;gap:6px;margin:0 2px 6px 8px"><small role="status" style="flex:1;color:#d2e4f9">正在连接音源…</small><button class="round" aria-label="重新加载歌曲">'+icon('reset')+'</button><button class="round" aria-label="收起播放器">'+icon('hide')+'</button><button class="round" aria-label="停止播放">'+icon('close')+'</button></div>';
  const frame=document.createElement('iframe');
  frame.title=song.title+' · '+song.artist;frame.allow='autoplay; encrypted-media';
  frame.style.cssText='width:100%;height:125px;border:0;border-radius:11px;display:block;background:#f3f3f3';
@@ -317,7 +340,11 @@ function startGuest(i){
    $('by').textContent=song.artist+' · SoundCloud · '+fmt(sec)
   });
   on('PAUSE',()=>{g.playing=false;clearTimeout(g.collapse);streamStatus(g,'已暂停')});
-  on('FINISH',()=>{g.playing=false;box.style.visibility='hidden';streamStatus(g,'已播完')});
+  on('FINISH',()=>{
+   g.playing=false;box.style.visibility='hidden';streamStatus(g,'已播完');
+   if(!carolPlaying()||s.loop===3)return;
+   if(s.loop===1){player.seekTo(0);player.play()}else nextInList()
+  });
   on('ERROR',()=>{g.playing=false;unavailable()});
   on('READY',()=>{
    g.ready=true;g.failed=false;player.setVolume(Math.round(s.volume*100));
