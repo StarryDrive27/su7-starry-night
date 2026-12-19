@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#030b1c">
+<meta name="description" content="雅灰 SU7 的冬日星光之旅。在金鸡湖畔点亮圣诞树，听着音乐迎接 2027。">
+<title>Midnight Drive · 星夜之旅</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="type/winter.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="img/0.webp" as="image">
+<link rel="preload" href="img/su7.webp" as="image">
+<link rel="stylesheet" href="style.css?v=35">
+</head>
+<body>
+<main id="stage">
+<canvas id="art" aria-label="雅灰 SU7 与星光圣诞树。拖动旋转粒子，双指缩放，轻触天空放烟花。"></canvas>
+<div id="vignette"></div>
+<button id="greeting" aria-label="编辑祝福"><span id="heading">Merry Christmas</span><span id="wish"></span></button>
+<div id="timeLeft"></div>
+<header class="chrome">
+<div class="brand"><img src="icon.svg" alt="">MIDNIGHT DRIVE</div>
+<nav class="switcher glass"><button id="xmas" data-i="tree">圣诞夜</button><button id="new" data-i="burst">跨年夜</button></nav>
+<div class="tools"><button id="writeWish" data-i="edit" class="pill glass" aria-label="改祝福">改祝福</button><button id="paint" class="round" data-i="palette" aria-label="车身颜色"></button><button id="photos" class="round" data-i="photo" aria-label="照片"></button><button id="share" class="round" data-i="share" aria-label="分享"></button><button id="settings" class="round" data-i="tune" aria-label="设置"></button><button id="full" class="round" data-i="full" aria-label="全屏"></button><button id="hide" class="round" data-i="hide" aria-label="收起界面"></button></div>
+</header>
+<footer class="chrome">
+<section class="player">
+<button id="song" aria-label="打开歌单"><span id="album"></span><span class="meta"><b id="track"></b><small id="by"></small></span></button>
+<div class="transport"><button id="prev" data-i="prev" aria-label="上一首"></button><button id="play" data-i="play" aria-label="播放"></button><button id="next" data-i="next" aria-label="下一首"></button><button id="list" data-i="list" aria-label="切歌"></button></div>
+</section>
+<div class="locations">
+<button id="back" aria-label="上个场景" data-i="left"></button><button id="places" aria-label="场景选择"><span id="place"></span><span id="dots"></span></button><button id="forward" aria-label="下个场景" data-i="right"></button>
+</div>
+<div class="actions"><button class="pill glass" id="lens" aria-label="镜头" data-i="film">镜头</button><button class="pill glass" id="effects" data-i="spark">特效</button><button id="show" class="pill lit" data-i="burst">烟花秀</button></div>
+</footer>
+<button id="watch" hidden data-i="play">完整播放</button>
+<div id="live" hidden><video muted playsinline id="camera"></video><button class="round" id="stopCam" data-i="close" aria-label="关闭手势"></button><span id="gestureStatus"></span></div>
+<div id="notice" role="status"></div>
+<button id="leave" class="round chrome" aria-label="结束特效" data-i="close"></button>
+<button id="reveal" aria-label="显示界面"></button>
+<div id="curtain" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" class="glass"><div class="panelHeader"><h2 id="panelTitle"></h2><button id="close" data-i="close" aria-label="关闭面板"></button></div><div id="inside"></div></section></div>
+<div id="zoomPhoto" hidden><img alt="选中的照片"><button id="closePhoto" aria-label="放回照片" data-i="close"></button></div>
+<input type="file" accept="image/*" multiple hidden id="imagePick">
+<input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac,.flac" multiple hidden id="audioPick">
+<audio id="music" preload="none" playsinline></audio>
+</main>
+<script src="music/cues.js"></script>
+<script src="music/extra.js"></script><script src="qr.js"></script>
+<script src="core.js?v=35"></script><script src="view.js?v=35"></script><script src="story.js?v=35"></script><script src="finale.js?v=35"></script><script src="midnight.js?v=35"></script><script src="ui.js?v=35"></script>
+</body></html>
