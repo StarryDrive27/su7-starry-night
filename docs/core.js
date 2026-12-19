@@ -26,15 +26,21 @@ function toast(t,ms=2350){$('notice').textContent=t;$('notice').classList.add('o
 const scenes=['苏州 · 金鸡湖','无锡 · 鼋头渚','上海 · 浦江','冰岛 · 极光','月球 · 地平线','巴黎 · 塞纳河','雪岭 · 松林','未来 · 霓虹城','星海 · 蓝泪湾'];
 const themes=[
 ['冰晶','#7ee9ff','#458bff','#ffe3a3','#0f357f'],['流金','#ffe3a2','#ef9844','#fff8de','#703424'],['绯樱','#ffafe3','#a44bfa','#fff0c7','#5c1a6e'],['翡翠','#7bffe1','#0eaf85','#ffdb7f','#06565f'],['星紫','#c094ff','#6950ff','#6eeaff','#361089'],['星金','#ffdc97','#bd794f','#fff3d1','#233d70']];
-const tracks=[['Electric Dreams','Scott Buckley','drive',7],['Jingle Bells','Kevin MacLeod','jingle',6],['Christmas Rap','Kevin MacLeod','rap',5],['Starfire','Scott Buckley','star',4]];
+const tracks=[['Electric Dreams','Scott Buckley','drive',7],['Jingle Bells','Kevin MacLeod','jingle',6],['Christmas Rap','Kevin MacLeod','rap',5],['Starfire','Scott Buckley','star',4],
+['Deck the Halls','Midnight Drive · 雪橇铃','deck',6],
+['We Wish You a Merry Christmas','Midnight Drive · 八音盒','wish',5],
+['Auld Lang Syne','Midnight Drive · 友谊地久天长','lang',1],
+['Zero Hour','Midnight Drive · 零点焰火','zero',2]];
+const order=[1,4,5,2,0,7,6,3];
+const secretTrack=tracks.push(['Seventh Star','Midnight Drive','seven',0])-1;
 const fxNames=['星河散开','冰晶土星','心跳星球','时空隧道','数字解构','时光凝结','极光降临','无人机秀','回忆星环'];
-const state={mode:0,scene:0,theme:0,yearTheme:5,track:0,quality:1,weather:1,rear:false,visibleCar:true,paint:"",moving:true,movie:false,rotate:true,sfx:true,volume:.7,loop:3,edition:5,welcome:'欢迎来到',names:['',''],custom:['',''],wish:['愿你一路星光，岁岁平安','新的一年，驶向更远的星辰'],sign:'',fire:['圣诞快乐','新年快乐'],clock:1};
+const state={mode:0,scene:0,theme:0,yearTheme:5,track:1,rim:0,quality:1,weather:1,rear:false,visibleCar:true,paint:"",moving:true,movie:false,rotate:true,sfx:true,volume:.7,loop:3,edition:5,welcome:'欢迎来到',names:['',''],custom:['',''],wish:['愿你一路星光，岁岁平安','新的一年，驶向更远的星辰'],sign:'',fire:['圣诞快乐','新年快乐'],clock:1};
 const s=state; let incoming=false;
 try{let v=JSON.parse(localStorage.getItem('md9')||'{}');Object.keys(s).forEach(k=>{if(k in v)s[k]=v[k]});
  if(!v.edition){s.loop=3;s.names=[s.sign,s.sign]}}catch{}
-function save(){try{localStorage.setItem('md9',JSON.stringify({...s,track:s.track<4?s.track:0,movie:false}))}catch{}}
-function shareUrl(){let p=new URLSearchParams({v:s.mode,c:s.scene,t:s.mode?s.yearTheme:s.theme,m:s.track<4?s.track:0,r:+s.rear,p:s.paint||'',w:s.wish[s.mode],a:s.names[s.mode],g:s.mode?s.welcome:'',f:s.fire[s.mode],h:s.custom[s.mode]});return location.origin+location.pathname+'#'+p}
-function decodeLink(){if(!location.hash.startsWith('#v='))return;let p=new URLSearchParams(location.hash.slice(1));const n=(k,m)=>clamp(Number(p.get(k))|0,0,m);s.mode=n('v',1);s.scene=n('c',8);s[s.mode?'yearTheme':'theme']=n('t',5);s.track=n('m',3);s.rear=!!n('r',1);s.paint=/^#[0-9a-f]{6}$/i.test(p.get('p'))?p.get('p'):'';s.names[s.mode]=(p.get('a')||'').slice(0,12);if(s.mode&&p.has('g'))s.welcome=p.get('g').slice(0,8);for(let [k,f,l] of [['w','wish',28],['h','custom',24],['f','fire',12]])if(p.has(k))s[f][s.mode]=p.get(k).slice(0,l);incoming=true}
+function save(){try{localStorage.setItem('md9',JSON.stringify({...s,track:order.includes(s.track)?s.track:(s.mode?3:1),movie:false}))}catch{}}
+function shareUrl(){let p=new URLSearchParams({v:s.mode,c:s.scene,t:s.mode?s.yearTheme:s.theme,m:order.includes(s.track)?s.track:(s.mode?3:1),r:+s.rear,l:+s.rim,p:s.paint||'',w:s.wish[s.mode],a:s.names[s.mode],g:s.mode?s.welcome:'',f:s.fire[s.mode],h:s.custom[s.mode]});return location.origin+location.pathname+'#'+p}
+function decodeLink(){if(!location.hash.startsWith('#v='))return;let p=new URLSearchParams(location.hash.slice(1));const n=(k,m)=>clamp(Number(p.get(k))|0,0,m);s.mode=n('v',1);s.scene=n('c',8);s[s.mode?'yearTheme':'theme']=n('t',5);s.track=n('m',7);s.rim=n('l',1);s.rear=!!n('r',1);s.paint=/^#[0-9a-f]{6}$/i.test(p.get('p'))?p.get('p'):'';s.names[s.mode]=(p.get('a')||'').slice(0,12);if(s.mode&&p.has('g'))s.welcome=p.get('g').slice(0,8);for(let [k,f,l] of [['w','wish',28],['h','custom',24],['f','fire',12]])if(p.has(k))s[f][s.mode]=p.get(k).slice(0,l);incoming=true}
 decodeLink();
 const nightEntry=new URLSearchParams(location.search).get('night');
 if(!incoming&&['christmas','newyear'].includes(nightEntry)){
@@ -52,13 +58,13 @@ function updateSong(){
 let [title,artist,key,color]=tracks[s.track];$('track').textContent=title;$('by').textContent=artist;$('album').style.backgroundImage='url(img/'+color+'.webp)';
 let active=!music.paused;$('play').innerHTML=icon(active?'pause':'play');$('play').setAttribute('aria-label',active?'暂停':'播放');$('play').title=active?'暂停':'播放';
 if($('musicstate'))$('musicstate').innerHTML=icon(active?'pause':'play')}
-function pickSong(i,play=true){s.track=(i+tracks.length)%tracks.length;let k=tracks[s.track][2];music.src=tracks[s.track][4]||'music/'+k+'.mp3';lastBeat=lastHigh=-1;lastShot=-10;updateSong();save();if(play){burst=1;startSound()}}
-function startSound(){soundInit();music.play().catch(e=>{if(e.name!=='AbortError')toast('音乐未能播放，请再次轻点播放或换一首。')})}
+function pickSong(i,play=true){s.track=(i+tracks.length)%tracks.length;let k=tracks[s.track][2];music.src='music/'+k+'.mp3';lastBeat=lastHigh=-1;lastShot=-10;updateSong();save();if(play){burst=1;startSound()}}
+function startSound(){soundInit();music.play().catch(e=>{if(e.name==='NotAllowedError')toast('音乐未能播放，请再次轻点播放或换一首。')})}
 function toggleSound(){if(!music.paused)music.pause();else startSound()}
 music.onplay=music.onpause=updateSong;music.onended=()=>{if(s.loop===3){updateSong();if($('seek'))playlist();return}let k=s.loop===1?s.track:s.loop===2?s.track+1+Math.floor(rnd()*(tracks.length-1)):s.track+1;pickSong(k);if($('seek'))playlist()};
 function indexAt(a,v){let i=0,j=a.length;while(i<j){let m=(i+j)>>1;if(a[m]<=v)i=m+1;else j=m}return i-1}
 function rhythm(dt){pulse*=Math.exp(-7*dt);burst*=Math.exp(-3*dt);
-if($('seek')&&!$('seek').matches(':active')){$('seek').value=music.currentTime;$('elapsed').textContent=fmt(music.currentTime);if(music.duration){$('seek').max=music.duration;$('duration').textContent=fmt(music.duration)}}
+if($('seek')&&!$('seek').matches(':active')&&(!rhythm.t||wall-rhythm.t>.16)&&(rhythm.t=wall)){$('seek').value=music.currentTime;$('elapsed').textContent=fmt(music.currentTime);if(music.duration){$('seek').max=music.duration;$('duration').textContent=fmt(music.duration)}}
 if(music.paused){bass*=.9;mid*=.9;treble*=.9;return}
 if(analyser){analyser.getByteFrequencyData(freq);const avg=(a,b)=>{let v=0;for(let i=a;i<b;i++)v+=freq[i];return v/(b-a)/255};let b=avg(0,4);if(b>bass+.085)pulse=1;bass=lerp(bass,b,.45);mid=avg(5,33);treble=avg(34,120)}
 let data=cues[tracks[s.track][2]],v=music.currentTime;if(!data)return;let i=indexAt(data.b,v),j=indexAt(data.h,v);

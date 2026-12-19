@@ -10,12 +10,12 @@ listen('curtain',e=>{if(e.target===$('curtain'))closePanel()});listen('close',cl
 function locationUI(){$('place').innerHTML=icon('pin')+scenes[s.scene];$('dots').innerHTML=scenes.map((x,i)=>'<i class="'+(i===s.scene?'sel':'')+'"></i>').join('')}
 function titles(){
 $('show').innerHTML=icon('burst')+(s.mode?'零点预演':'烟花秀');
-canvas.setAttribute('aria-label',(s.visibleCar?(paints.find(a=>a[1]===s.paint)?.[0]||'自选车色')+' SU7 与':'')+(s.mode?'跨年倒计时与金色 2027':'星光圣诞树')+'。拖动旋转粒子，双指缩放，轻触天空放烟花。');
+canvas.setAttribute('aria-label',(s.visibleCar?(paints.find(a=>a[1]===s.paint)?.[0]||'自选车色')+' SU7 与':'')+(s.mode?'跨年倒计时与金色 2027':'星光圣诞树')+'。左右拖动环视 360°，双指缩放，轻触天空放烟花。');
 $('heading').textContent=s.custom[s.mode]||(s.mode?'Happy New Year':'Merry Christmas');$('wish').textContent=s.wish[s.mode]+(s.names[s.mode]?'  ·  '+s.names[s.mode]:'');$('xmas').setAttribute('aria-pressed',!s.mode);$('new').setAttribute('aria-pressed',!!s.mode);
 $('heading').classList.toggle('cn',/[一-鿿]/u.test($('heading').textContent));fitTitle()}
-function changeEffect(id,auto=false){releaseEnd();if(fx===id&&id!==-1)id=-1;if(id>=0){lens.free=false;lens.focus=0}fx=id;fxAuto=auto;fxStart=t;showStart=-40;burst=1;zoomAim=1;pitch=0;yaw=0;
+function changeEffect(id,auto=false){releaseEnd();if(fx===id&&id!==-1)id=-1;if(id>=0){lens.free=false;lens.focus=0}fx=id;fxAuto=auto;fxStart=t;showStart=-40;burst=1;zoomAim=1;orbitReset();
 $('leave').classList.toggle('active',id>=0);$('effects').innerHTML=icon('spark')+(id>=0?'特效中':'特效');if(id===-1)start=t-.95;if(!auto&&id>=0)toast(fxNames[id],1250)}
-function fireShow(){lens.focus=0;lens.free=false;closePanel();changeEffect(-1);menuShow(false);showStart=wall;launch=wall;zoomAim=1;$('leave').classList.add('active');if(music.paused)startSound()}
+function fireShow(){lens.focus=0;lens.free=false;closePanel();changeEffect(-1);menuShow(false);showStart=wall;launch=wall;shells.length=0;zoomAim=1;$('leave').classList.add('active');if(music.paused)startSound()}
 function goScene(i,manual=true){releaseEnd();s.scene=(i+scenes.length)%scenes.length;swapped=t;driveFrom=t;burst=1;stale=true;locationUI();if(manual){s.movie=false;reprise(0);closePanel()}save()}
 function returnToClock(){
  s.clock=1;s.mode=1;closePanel();s.movie=false;changeEffect(-1);lens.free=false;lens.focus=0;reprise(9.4);titles();menuShow(false);save()
@@ -37,20 +37,30 @@ const carol={title:'All I Want for Christmas Is You',artist:'Mariah Carey',id:'6
 const carolPlaying=()=>guest?.song===carol;
 function selectCarol(){s.movie=false;startGuest(-1)}
 function stepSong(n){
- if(guest&&!carolPlaying()){startGuest((guest.i+n+guests.length)%guests.length);return}
- if(carolPlaying()){pickSong(n===1?2:1);return}
- if((n===1&&s.track===1)||(n===-1&&s.track===2)){selectCarol();return}
- pickSong(s.track+n)
+ const at=guest?1:order.indexOf(s.track);
+ pickSong(order[(at+n+order.length)%order.length]);
 }
 function nextInList(){
  const menuOpen=!!($('seek')||$('guestToggle'));
  if(s.loop===2){
-  const options=tracks.map((_,i)=>i).filter(i=>carolPlaying()||i!==s.track);
-  if(!carolPlaying())options.push(-1);
-  const next=options[Math.floor(rnd()*options.length)];if(next===-1)selectCarol();else pickSong(next)
+  const options=order.filter(i=>i!==s.track);
+  pickSong(options[Math.floor(rnd()*options.length)])
  }else stepSong(1);
  if(menuOpen)playlist()
 }
+let retryCount=0,tryAdvance=false;
+music.addEventListener('playing',()=>{retryCount=0;tryAdvance=false});
+music.addEventListener('error',()=>{
+ if(guest||!music.error||music.error.code===1||tryAdvance)return;
+ tryAdvance=true;
+ const key=s.track;
+ setTimeout(()=>{
+  tryAdvance=false;
+  if(guest||key!==s.track||!music.error)return;
+  if(++retryCount<order.length){toast('这首未能加载，正在切到下一首');stepSong(1)}
+  else{retryCount=0;toast('音乐加载失败，请检查网络后重试')}
+ },450)
+});
 const localEnded=music.onended;
 music.onended=()=>{if(guest)return;if(s.loop===0||s.loop===2)nextInList();else localEnded()};
 listen('play',streamToggle);listen('next',()=>stepSong(1));listen('prev',()=>stepSong(-1));listen('leave',()=>changeEffect(-1));listen('show',()=>s.mode?(hold.open?returnToClock():launchBell('test',true)):fireShow());
@@ -62,15 +72,15 @@ boot();
 function playlist(){
 let song=tracks[s.track],length=music.duration||cues[song[2]]?.d||0;
 const festive=carolPlaying();
-const carolRow='<button class="row song '+(festive?'sel':'')+'" data-cmd="carol"><span class="artwork" style="background-image:url(img/6.webp)"></span><span class="stack"><b style="white-space:normal;line-height:1.3">'+carol.title+'</b><small>Mariah Carey · 在线</small></span><small>4:02</small>'+icon(festive&&guest.playing?'pause':'play')+'</button>';
+const carolRow='<button class="row song '+(festive?'sel':'')+'" data-cmd="carol"><span class="artwork" style="background-image:url(img/6.webp)"></span><span class="stack"><b style="white-space:normal;line-height:1.3">'+carol.title+'</b><small>Mariah Carey · SoundCloud 在线</small></span><small>4:02</small>'+icon(festive&&guest.playing?'pause':'play')+'</button>';
 const guestControls=guest?'<div class="row"><span class="stack"><b style="white-space:normal;line-height:1.3">'+guest.song.title+'</b><small>'+guest.song.artist+' · SoundCloud</small></span><button id="guestToggle" class="soft" data-cmd="guestSwitch">'+(guest.playing?icon('pause')+'暂停':icon('play')+'播放')+'</button></div><div class="pair">'+btn('guestPanel',guest.failed?'重新连接':'播放进度',guest.failed?'reset':'tune')+btn('guestStop',festive?'停止播放':'退出彩蛋','close')+'</div><div class="sep"></div>':'';
 panel('歌单',(guest?guestControls:'<div class="range"><button id="musicstate" class="round" aria-label="播放或暂停">'+icon(music.paused?'play':'pause')+'</button><small id="elapsed">'+fmt(music.currentTime)+'</small><input aria-label="播放进度" id="seek" type="range" step="0.1" min="0" max="'+length+'" value="'+(music.currentTime||0)+'"><small id="duration">'+fmt(length)+'</small></div>')+'<div class="range">'+icon('speaker')+'<input type="range" id="vol" aria-label="音量" value="'+s.volume+'" min="0" max="1" step=".01"></div><div class="sep"></div>'+
 '<button class="hiddenSong" data-cmd="seventh" aria-label="第七颗星 · SU7 彩蛋菜单">'+icon('spark')+'<span class="stack"><b>第七颗星</b><small>SU7 彩蛋 · 3 首</small></span>'+icon('right')+'</button>'+
-tracks.map(([title,artist,key,img],i)=>(i===2?carolRow:'')+'<button class="row song '+(!guest&&i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b class="ell">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>').join('')+
+order.map(i=>{const [title,artist,key,img]=tracks[i];return (i===4?carolRow:'')+'<button class="row song '+(!guest&&i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b style="white-space:normal;line-height:1.25">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>'}).join('')+
 (guest&&!festive?'':'<div class="sep"></div>'+options('loop',['列表循环','单曲循环','随机播放','播完即停'],s.loop))+'<div class="pair">'+btn('credits','音乐与致谢','note')+'</div>');
 $('vol').oninput=e=>{vol(e.target.value);if(guest?.ready)guest.player.setVolume(Math.round(s.volume*100))};if(guest)return;$('seek').oninput=e=>{if(music.readyState>0){music.currentTime=+e.target.value;$('elapsed').textContent=fmt(+e.target.value)}else music.preload='metadata'};listen('musicstate',toggleSound)
 }
-function credits(){panel('音乐与致谢','<p>《All I Want for Christmas Is You》由 Mariah Carey 演唱，使用 UMPG 公开的 SoundCloud 播放器。两首 SU7 彩蛋分别选用 DJ铁柱和 DrCorona 发布的版本。</p><p>《Seventh Star》为本页原创配乐。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
+function credits(){panel('音乐与致谢','<p>《All I Want for Christmas Is You》由 Mariah Carey 演唱，使用 UMPG 公开的 SoundCloud 播放器。两首 SU7 彩蛋分别选用 DJ铁柱和 DrCorona 发布的版本。</p><p>《Seventh Star》和《Zero Hour》为本站原创。《Deck the Halls》《We Wish You a Merry Christmas》《Auld Lang Syne》为本站制作的传统曲目器乐版。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
 ['https://www.scottbuckley.com.au/library/electric-dreams/','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100889','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500080','https://www.scottbuckley.com.au/library/starfire/'].map((url,i)=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+tracks[i][0]+'</a> by '+tracks[i][1]+'<br><small>CC BY 4.0 · '+([0,3].includes(i)?'www.scottbuckley.com.au':'incompetech.com')+'</small></p>').join('')+'<div class="sep"></div><p>灵感来自 <a href="https://zwxll.github.io/galaxy-christmas-tree/" target="_blank" rel="noopener">zwxll 的星河粒子圣诞树</a>。本页独立设计和实现，为非官方车主创作。车辆及场景为艺术化示意。</p><p>字体 <a href="type/script-licence.txt">Great Vibes</a>、<a href="type/jost-OFL.txt">Jost</a>　<a href="qr-license.txt">QR Code</a>　<a href="gesture/hand-license.txt">MediaPipe</a></p><div class="pair">'+btn('music','返回歌单')+'</div>')}
 function colors(){return '<div class="colors">'+themes.map(([title,a,b],i)=>'<button data-cmd="palette" data-v="'+i+'" class="'+(i===(s.mode?s.yearTheme:s.theme)?'sel':'')+'"><i style="background:linear-gradient(135deg,'+a+','+b+');box-shadow:0 0 14px '+a+'45"></i>'+title+'</button>').join('')+'</div>'}
 function effects(){
@@ -82,8 +92,8 @@ for(let j=0;j<18;j++)star(g,rand()*314,rand()*120,rand()*9,pal[3],.65);
 if(i===8)for(let j=0;j<4;j++){let a=picture(j);if(a.naturalWidth){g.save();g.beginPath();g.arc(j*61+65,55+(j%2)*13,22,0,TAU);g.clip();g.drawImage(a,j*61+38,28+(j%2)*13,54,54);g.restore()}}})}
 function settings(){let pos=$('panelTitle').textContent==='设置'?$('inside').scrollTop:0;
 panel('设置','<div class="opts">'+btn('wish','祝福','edit')+btn('photos','照片','photo')+btn('share','分享','share')+'</div>'+
-'<div class="pair">'+btn('paint','车身颜色','palette')+btn('modecar',s.rear?'切至车头':'切至车尾','reset')+'</div><div class="pair">'+btn('lensMenu','镜头与缩放','film')+'</div>'+label('画质')+options('quality',['流畅','自动','精细'],s.quality)+label('天气')+options('weather',['晴夜','飘雪','夜雨'],s.weather)+
-'<div class="sep"></div>'+toggle('visibleCar','显示 SU7',s.visibleCar)+toggle('moving','车辆行驶',s.moving)+toggle('rear','车尾视角',s.rear)+toggle('rotate','粒子自动旋转',s.rotate)+toggle('sfx','烟花音效',s.sfx)+(s.mode?toggle('clock','北京时间跨年倒计时',s.clock):'')+
+'<div class="pair">'+btn('paint','车漆与轮毂','palette')+btn('modecar',s.rear?'切至车头':'切至车尾','reset')+'</div><div class="pair">'+btn('lensMenu','镜头与缩放','film')+'</div>'+label('画质')+options('quality',['流畅','自动','精细'],s.quality)+label('天气')+options('weather',['晴夜','飘雪','夜雨'],s.weather)+
+'<div class="sep"></div>'+toggle('visibleCar','显示 SU7',s.visibleCar)+toggle('moving','开场光影与运镜',s.moving)+toggle('rear','车尾视角',s.rear)+toggle('rotate','粒子自动旋转',s.rotate)+toggle('sfx','烟花音效',s.sfx)+(s.mode?toggle('clock','北京时间跨年倒计时',s.clock):'')+
 '<div class="sep"></div><div class="pair">'+btn('cam',cameraActive?'停止手势':'摄像头手势')+btn('land','横屏模式')+'</div><div class="pair">'+btn('hide','沉浸模式','hide')+btn('reset','重播开场','reset')+'</div><div class="pair">'+btn('credits','音乐与致谢','note')+btn('help','操作指南')+'</div><p>仅供驻车欣赏。车机播放不流畅时，建议选择流畅画质。</p>');$('inside').scrollTop=pos}
 function wishes(){let str=(name,id,val,n,ph='')=>'<label class="label" for="'+id+'">'+name+'</label><input id="'+id+'" class="text" maxlength="'+n+'" value="'+enc(val)+'" placeholder="'+ph+'">';panel(s.mode?'跨年夜 · 改祝福':'圣诞夜 · 改祝福',str('画面标题','editHead',s.custom[s.mode],24,s.mode?'Happy New Year':'Merry Christmas')+str('祝福语','editWish',s.wish[s.mode],24)+(s.mode?str('2027 上方的欢迎语','editWelcome',s.welcome,8,'欢迎来到'):'')+str('署名','editName',s.names[s.mode],10,'选填')+str('烟花文字','editFire',s.fire[s.mode],10)+'<div class="pair">'+btn('setwish','保存祝福','edit','','solid')+btn('testwish','播放祝福烟花','burst')+'</div>');
  let head=$('editHead'),wish=$('editWish'),line=$('editName');
@@ -96,7 +106,7 @@ function wishes(){let str=(name,id,val,n,ph='')=>'<label class="label" for="'+id
  for(const el of [head,wish,line])el.oninput=showDraft;
  showDraft();head.focus();head.select()
 }
-function help(){panel('操作指南','<p>轻点左下角歌名打开歌单，进入「第七颗星」选择彩蛋。也可以长按车身打开这个菜单。可在「镜头」里选「停在终景」，欣赏金鸡湖的节日夜景。点屏幕下方的地名，切换九个场景。音乐巡游会自动换景和编排特效。</p><p>拖动粒子旋转，双指或滚轮缩放，点车身看另一面。点「改祝福」或画面标题，输入你自己的文字，轻触夜空放烟花。进入全屏或停留片刻后，菜单会自动隐藏。轻触空白处唤回菜单。</p><p>跨年夜按北京时间迎接 2027。点「返回时钟」回到湖畔。轻点「零点预演」体验最后十秒，镜头里的「祝福烟花秀」可展示自定义文字。照片仅保存在本机，点照片可放大或放回。</p><p>电脑快捷键　空格暂停旋转，M 播放音乐，N 切歌，X 星河，F 全屏，H 沉浸，R 重播，Esc 返回。</p><div class="pair">'+btn('settings','返回设置')+'</div>')}
+function help(){panel('操作指南','<p>轻点左下角歌名打开歌单，进入「第七颗星」选择彩蛋。也可以长按车身打开这个菜单。可在「镜头」里选「点亮圣诞树」，欣赏金鸡湖的节日夜景。点屏幕下方的地名，切换九个场景。音乐巡游会自动换景和编排特效。</p><p>单指左右拖动可环视 360°，上下拖动可改变视角，双指或滚轮缩放，点车身看另一面。点「改祝福」或画面标题，输入你自己的文字，轻触夜空依次绽放牡丹、心形、双环、冰花、垂柳、星环和五角星烟花。进入全屏或停留片刻后，菜单会自动隐藏。轻触空白处唤回菜单。</p><p>跨年夜按北京时间迎接 2027。点「返回时钟」回到湖畔。轻点「零点预演」体验最后十秒，镜头里的「祝福烟花秀」可展示自定义文字。照片仅保存在本机，点照片可放大或放回。</p><p>电脑快捷键　空格暂停旋转，M 播放音乐，N 切歌，X 星河，F 全屏，H 沉浸，R 重播，Esc 返回。</p><div class="pair">'+btn('settings','返回设置')+'</div>')}
 function setWish(){s.wish[s.mode]=$('editWish').value.trim();s.custom[s.mode]=$('editHead').value.trim();s.fire[s.mode]=$('editFire').value.trim()||(s.mode?'2027':'圣诞快乐');s.names[s.mode]=$('editName').value.trim();if(s.mode)s.welcome=$('editWelcome').value.trim()||'欢迎来到';titles();save();closePanel()}
 let idleMenu=0;
 function menuShow(show=true){
@@ -121,11 +131,14 @@ case 'carol':closePanel();if(carolPlaying())streamToggle();else selectCarol();br
 case 'guestSwitch':streamToggle();closePanel();break;
 case 'guestPanel':closePanel();if(guest)guest.failed?startGuest(guest.i):revealWidget(guest);break;
 case 'guestStop':stopGuest();playlist();break;
+case 'orbitHome':orbitReset();closePanel();break;
+case 'orbitTour':closePanel();menuShow(false);if(!hold.open&&film.on&&!s.mode){lens.focus=1;film.on=false}dome.tour={start:wall,yaw};dome.velocity=0;dome.manual=wall+10;break;
 case 'end':freezeEnd();break;
 case 'clockFace':returnToClock();break;
 case 'lensMenu':lensMenu();break;
 case 'lenspick':pickLens(i);break;
 case 'jump':pickLens(0,i);break;
+case 'rim':s.rim=i;s.visibleCar=true;save();paintMenu();break;
 case 'color':s.paint=paints[i][1];s.visibleCar=true;flash=t;save();paintMenu();break;
 case 'paint':paintMenu();break;
 case 'paintEnd':closePanel();break;
@@ -135,7 +148,7 @@ case 'effect':s.movie=false;if(i===8&&!photoList.length){gallery();return}closeP
 case 'movie':if(guest){toast('音乐巡游可在普通歌单中开启');break}s.movie=!s.movie;lens.free=false;lens.focus=0;closePanel();changeEffect(-1);if(s.movie){lastShot=wall;if(music.paused)startSound();toast('音乐巡游已开启，场景将随音乐切换')}else toast('已停止巡游');break;
 case 'bell':launchBell('test',true);break;
 case 'palette':s[s.mode?'yearTheme':'theme']=i;pal=themes[i];stale=true;burst=1;save();effects();break;
-case 'quality':s.quality=i;level=i===0?4:i===2?0:2;slow=0;resize();settings();break;
+case 'quality':dome.small=false;dome.load=1;s.quality=i;level=i===0?4:i===2?0:2;slow=0;resize();settings();break;
 case 'weather':case 'loop':s[k]=i;k==='loop'?playlist():settings();break;
 case 'pick':if(!guest&&i===s.track)toggleSound();else pickSong(i);closePanel();break;
 case 'music':playlist();break;
@@ -194,12 +207,12 @@ function downloadPoster(){let a=document.createElement('a');a.href=$('poster').s
 listen('share',share);
 const touches=new Map();let dragDist=0,startX=0,startY=0,dist0=0;
 function gap(){let [a,b]=Array.from(touches.values());return Math.hypot(a.x-b.x,a.y-b.y)}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){dragDist=0;startX=e.clientX;startY=e.clientY}else{dist0=gap();dragDist=99}};
+canvas.onpointerdown=e=>{dome.velocity=0;dome.tour=null;dome.manual=wall;dome.last=performance.now();canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){dragDist=0;startX=e.clientX;startY=e.clientY}else{dist0=gap();dragDist=99}};
 canvas.onpointermove=e=>{let p=touches.get(e.pointerId);if(!p)return;let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;dragDist+=abs(dx)+abs(dy);
-if(dragDist>15&&hold.open>.45)endInteraction();if(touches.size>1){let d=gap(),[u,v]=Array.from(touches.values());zoomBy(d/max(1,dist0),(u.x+v.x)/2,(u.y+v.y)/2,dx/2,dy/2);dist0=d}else if(lens.free&&lens.goal>1.015){zoomBy(1,p.x,p.y,dx,dy)}else{yaw+=dx*.011;pitch=clamp(pitch+dy*.002,-.52,.45)}};
+if(dragDist>8)clearTimeout(holdCar);if(touches.size>1){let d=gap(),[u,v]=Array.from(touches.values());zoomBy(d/max(1,dist0),(u.x+v.x)/2,(u.y+v.y)/2,dx/2,dy/2);dist0=d}else if(lens.free&&lens.goal>1.015){zoomBy(1,p.x,p.y,dx,dy)}else if(dragDist>4){orbitDrag(dx,dy)}};
 canvas.onpointercancel=e=>touches.delete(e.pointerId);
-canvas.onpointerup=e=>{clearTimeout(holdCar);touches.delete(e.pointerId);if(dragDist>9||secretFromHold)return;let [x,y]=worldHit(e.clientX,e.clientY);
-if(topTap(x,y)){hiddenMenu();return}if(stage.classList.contains('off')){menuShow();return}
+canvas.onpointerup=e=>{clearTimeout(holdCar);if(performance.now()-dome.last>70)dome.velocity=0;touches.delete(e.pointerId);if(dragDist>9||secretFromHold)return;let [x,y]=worldHit(e.clientX,e.clientY);
+if(topTap(x,y)){hiddenMenu();return}if(stage.classList.contains('off')){menuShow();if(y<H*.59&&wall-showStart>18)rocket(x,y,0,1.38);return}
 let hit=hitPhotos.slice().reverse().find(p=>Math.hypot(p[0]-x,p[1]-y)<p[2]*.55);if(hit){focusPhoto(hit[3]);return}
 let box=drivingBox||car;if(s.mode&&hold.open>.5&&x>box.x&&x<box.x+box.w&&y>box.y&&y<box.y+box.h){launchBell('test',true);return}
 if(s.visibleCar&&(hold.open>.5||film.body>.8)&&fx!==4&&x>box.x&&x<box.x+box.w&&y>box.y+box.h*.19&&y<box.y+box.h){s.rear=!s.rear;flash=t;driveFrom=t;save();return}
@@ -207,7 +220,7 @@ if(music.paused&&music.currentTime===0)startSound();rocket(x,y,0,s.mode?1.96:1.2
 canvas.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0014),e.clientX,e.clientY)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('zoomPhoto').hidden)$('zoomPhoto').hidden=true;else if(!$('curtain').hidden)closePanel();else if(stage.classList.contains('off'))hideUI();else changeEffect(-1);return}
 if(e.target.tagName==='INPUT'||!$('curtain').hidden||e.metaKey||e.ctrlKey)return;
-let f={' ':()=>s.rotate=!s.rotate,'x':()=>changeEffect(0),g:()=>photoList.length?focusPhoto(hitPhotos.at(-1)?.[3]||0):gallery(),n:()=>stepSong(1),m:streamToggle,h:hideUI,r:resetView,f:()=>full(),i:resetView,arrowleft:()=>goScene(s.scene-1),arrowright:()=>goScene(s.scene+1)}[e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+let f={d:monitorOrbit,' ':()=>s.rotate=!s.rotate,'x':()=>changeEffect(0),g:()=>photoList.length?focusPhoto(hitPhotos.at(-1)?.[3]||0):gallery(),n:()=>stepSong(1),m:streamToggle,h:hideUI,r:resetView,f:()=>full(),i:resetView,arrowleft:()=>goScene(s.scene-1),arrowright:()=>goScene(s.scene+1)}[e.key.toLowerCase()];if(f){e.preventDefault();f()}});
 let cameraActive=false,detector=null,camTick,liveStream;
 function cameraInfo(){panel('摄像头手势','<p>张开手掌散开星河，握拳复原。捏合拇指和食指放大照片，松开放回。依次伸出三、二、一根手指启动烟花。</p><p>手部识别在本机运行。需要前置摄像头和网页相机权限。部分车机无法提供相机画面，可直接触控。</p><div class="pair">'+btn('camOn','开启手势','','','solid')+'</div>')}
 function stopCamera(){cameraActive=false;clearInterval(camTick);if(liveStream)liveStream.getTracks().forEach(tr=>tr.stop());$('camera').srcObject=null;$('live').hidden=true;if(detector){detector.close();detector=null}}
@@ -235,8 +248,8 @@ listen('stopCam',stopCamera);window.addEventListener('pagehide',stopCamera)
 
 function paintMenu(){
 let selected=paints.findIndex(a=>a[1]===s.paint);
-panel('车身颜色','<div class="carColors colors">'+paints.map(([title,b],i)=>'<button data-cmd="color" data-v="'+i+'" class="'+(i===selected?'sel':'')+'" aria-pressed="'+(i===selected)+'"><i style="--clr:'+(b||'#b8b9b8')+'"></i>'+title+'</button>').join('')+'</div><label class="row customPaint">自定义车漆<input type="color" id="pickColor" aria-label="自定义车身颜色" value="'+(s.paint||'#b8b9b8')+'"></label><div class="pair">'+btn('color','恢复雅灰','reset',0)+btn('paintEnd','完成','','','solid')+'</div>');
-$('panel').classList.add('paints');
+panel('车漆与轮毂','<div class="carColors colors">'+paints.map(([title,b],i)=>'<button data-cmd="color" data-v="'+i+'" class="'+(i===selected?'sel':'')+'" aria-pressed="'+(i===selected)+'"><i style="--clr:'+(b||'#b8b9b8')+'"></i>'+title+'</button>').join('')+'</div><label class="row customPaint">自定义车漆<input type="color" id="pickColor" aria-label="自定义车身颜色" value="'+(s.paint||'#b8b9b8')+'"></label>'+label('轮毂')+'<div class="pair wheels">'+[0,1].map(j=>btn('rim','<canvas width="110" height="110" id="rim'+j+'"></canvas>'+(j?'银色双辐':'19″ 黑银低风阻'),'',j,s.rim===j?'solid':'soft')).join('')+'</div><div class="pair">'+btn('color','恢复雅灰','reset',0)+btn('paintEnd','完成','','','solid')+'</div>');
+$('panel').classList.add('paints');drawRimOptions();
 $('pickColor').oninput=e=>{s.paint=e.target.value;s.visibleCar=true;document.querySelectorAll('.carColors button').forEach(b=>{b.classList.remove('sel');b.setAttribute('aria-pressed','false')});save()}}
 listen('paint',paintMenu);
 
@@ -264,7 +277,7 @@ function hiddenMenu(){
  }).join('');
  panel('第七颗星','<button class="row" data-cmd="music" style="color:var(--ice);justify-content:flex-start;min-height:2.8em">'+icon('left')+'返回歌单</button>'+
  cards+'<button class="hiddenSong" data-cmd="ep" data-v="0">'+icon('spark')+'<span class="stack"><b>Seventh Star · 第七颗星</b><small>原创电子乐　1:38</small></span>'+icon('play')+'</button>'+
- '<p>轻点歌名开始播放。前两首由 SoundCloud 在线提供。</p>')
+ '<p>轻点歌名开始播放。前两首仅提供 SoundCloud 在线版，第三首可站内播放。</p>')
 }
 function streamStatus(g,msg){
  if(guest!==g)return;
@@ -311,16 +324,16 @@ function startGuest(i){
  streamStatus(g,'正在连接音源…');$('by').textContent='正在连接 SoundCloud…';
  function unavailable(){
   if(guest!==g||g.playing)return;
-  clearTimeout(g.timeout);g.failed=true;g.box.style.visibility='hidden';
-  streamStatus(g,'连接失败，轻点播放重试');$('by').textContent='音源未连接 · 轻点播放重试';
-  menuShow();toast('暂时连不上 SoundCloud，可重试或从歌单换一首。',4200)
+  stopGuest();menuShow();
+  toast('原版在线音源无法连接，已切回「'+tracks[s.track][0]+'」',3800);
+  startSound()
  }
  g.timeout=setTimeout(()=>{if(guest!==g||g.playing)return;
-  if(g.ready){streamStatus(g,'轻点下方播放键');revealWidget(g)}else unavailable()
- },12000);
+  if(g.ready){streamStatus(g,'轻点下方播放键');revealWidget(g);g.timeout=setTimeout(unavailable,6500)}else unavailable()
+ },7500);
  loadWidget().then(Widget=>{
   if(guest!==g)return;
-  if(!Widget){g.manual=true;streamStatus(g,'音源连接较慢，可稍后重试');return}
+  if(!Widget){unavailable();return}
   const player=g.player=Widget(frame);
   function on(key,fn){
    const event=Widget.Events[key];if(!event)return;
@@ -357,9 +370,7 @@ function spinExtra(i){
  if(i&&guest?.i===i-1){if(!guest.ready){startGuest(i-1);return}streamToggle();return}
  if(i){s.movie=false;startGuest(i-1)}
  else{
-  let index=tracks.findIndex(a=>a[2]==='seven');
-  if(index<0)index=tracks.push(['Seventh Star','Midnight Drive','seven',0])-1;
-  pickSong(index);menuShow(false)
+  pickSong(secretTrack);menuShow(false)
  }
  if(hold.open<.5){s.moving=s.visibleCar=true;s.movie=false;releaseEnd();lens.free=false;lens.focus=0;changeEffect(-1);reprise(0)}
 }
@@ -379,11 +390,11 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointercancel',()=>clearTimeout(holdCar));
 function topTap(x,y){
  if(hold.open>.5&&s.mode&&hold.age<12)return false;
+ if(!s.mode&&dome.star&&fx===-1&&!showFire&&!showNumber)return Math.hypot(x-dome.star[0],y-dome.star[1])<max(32,H*.054);
  if(hold.open>.5&&hold.frame)return Math.hypot(x-(s.mode?W*.5:hold.frame.x+hold.frame.w*.678),y-H*(s.mode?.403:.075))<max(46,H*.093);
  if(fx!==-1||film.tree<.89||showNumber||showFire)return false;
  return Math.hypot(x-cx,y-(cy-R*(s.mode?.05:.514)))<max(37/lens.z,R*(s.mode?.166:.109))
 }
-music.addEventListener('error',()=>{if(music.error&&music.error.code!==1)toast('音频无法读取，请换一首或选择可播放的 MP3 文件。')});
 if(s.mode&&openingShot==='clock'){s.clock=1;reprise(9.4)}
 if(!s.mode&&openingShot==='lake'){reprise(9.85)}
 if(s.mode&&openingShot==='midnight'){s.clock=1;reprise(9.4);launchBell('test')}
@@ -412,5 +423,16 @@ if(openingShot==='full'){
  $('watch').onclick=()=>{
   $('watch').hidden=true;reprise();lens.focus=0;changeEffect(-1);menuShow(false);pickSong(1,true);
   through.from=t;through.mode=1
+ }
+}
+// The short link opens on the lake. Start both sound and choreography on one tap.
+if(openingShot==='fireworks'&&!incoming){
+ s.visibleCar=true;s.movie=false;s.mode=0;stale=true;lens.focus=1;titles();menuShow(false);
+ const play=$('watch');
+ play.innerHTML=icon('burst')+'点亮烟花';play.hidden=false;
+ play.onclick=()=>{
+  play.hidden=true;
+  if(!wall)wall=performance.now()/1000;
+  fireShow()
  }
 }

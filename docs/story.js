@@ -10,7 +10,9 @@ function aimAt(z,x,y){
  let h=.5/z;
  lens.goal=z;lens.tx=clamp(x,h,1-h);lens.ty=clamp(y,h,1-h)
 }
-function zoomBy(ratio,x,y,dx=0,dy=0){endInteraction();
+function zoomBy(ratio,x,y,dx=0,dy=0){
+ if(hold.open>.5&&!s.mode){dome.goal=clamp(dome.goal*ratio,.64,2.35);return}
+ endInteraction();
  if(!lens.free){
   
   aimAt(lens.z,lens.x,lens.y);lens.free=true
@@ -48,7 +50,7 @@ const takeLength=24.6;
 function realMark(n){return n<8.55?n:n<11.05?8.55+3*(n-8.55):n+5}
 function sceneMark(n){return n<8.55?n:n<16.05?8.55+(n-8.55)/3:n-5}
 function planShot(){
- let show=wall-showStart<15||showNumber||showFire,paint=!$('curtain').hidden&&$('panel').classList.contains('paints');
+ let show=wall-showStart<17.86||showNumber||showFire,paint=!$('curtain').hidden&&$('panel').classList.contains('paints');
  let running=!show&&fx<0&&!paint&&!lens.free&&lens.focus===0&&s.visibleCar&&s.moving;
  if(!running)film.origin=t-realMark(9.3);
  film.on=running;
@@ -71,7 +73,7 @@ function planShot(){
 }
 function beginShot(dt){
  let b=rideBox(),n=film.at,ii=film.iris;
- let wx=b.x+b.w*(s.rear?.608:.45),wy=b.y+b.h*(s.rear?.742:.769);
+ let wx=b.x+b.w*(rearView?.608:.45),wy=b.y+b.h*(rearView?.742:.769);
  if(film.shore){wx=.5*W;wy=.717*H}
  if(film.on&&film.cut===1){wx=cx;wy=cy-R*(s.mode?.1:.514)}
  if(film.on&&film.cut===2){wx=W*.5;wy=H*(phone?.632:.716)}
@@ -102,7 +104,7 @@ function beginShot(dt){
  lens.z=lerp(lens.z,z,k);half=.5/lens.z;
  lens.x=clamp(lerp(lens.x,px,k),half,1-half);lens.y=clamp(lerp(lens.y,py,k),half,1-half);
  film.hx=W*.5+(wx-lens.x*W)*lens.z;film.hy=H*.5+(wy-lens.y*H)*lens.z;
- film.rx=b.w*(s.rear?.034:.045)*lens.z;film.ry=b.h*(s.rear?.185:.158)*lens.z;
+ film.rx=b.w*(rearView?.034:.045)*lens.z;film.ry=b.h*(rearView?.185:.158)*lens.z;
  if(film.cut===1)film.rx=film.ry=R*.075*lens.z;
  if(film.cut===2){film.rx=W*.43;film.ry=H*.035}
  stage.classList.toggle('postcard',hold.open>.48);
@@ -111,7 +113,11 @@ function beginShot(dt){
 }
 function worldHit(x,y){return [(x-.5*W)/lens.z+lens.x*W,(y-.5*H)/lens.z+lens.y*H]}
 function driveShot(){
- let n=film.at,dir=s.rear?1:-1;
+ let n=film.at,dir=rearView?1:-1;
+ if(film.cut===0&&fx!==3){
+  let w=car.w,h=w*(rearView?.416:.4);
+  return {x:car.x,y:car.y+car.h-h,w,h}
+ }
  let v=film.on&&n<4.1?1-smooth(n/4.1):0;
  let sw=film.reverse?-1:1;
  let d=s.moving?1:0;
@@ -119,14 +125,14 @@ function driveShot(){
  let follow=(.039*sin((q-1.5)*.69)+.015*sin(q*.99))*d;
  if(film.on&&film.cut===2)follow+=.51*ramp(n,9.32,14.83);
  let z=1+d*(.054*cos(q*.67+.5)-.34*v);
- let w=car.w*z,h=w*(s.rear?.416:.4);
- let x=car.x+car.w*.5+dir*W*(follow-v*sw*(phone?.24:.39))-w*.5;
+ let w=car.w*z,h=w*(rearView?.416:.4);
+ let x=car.x+car.w*.5+sin(yaw)*W*.068+dir*W*(follow-v*sw*(phone?.24:.39))-w*.5;
  let y=car.y+car.h*.964+(z-1)*H*.139-h*.965+sin(t*8)*power*.35;
  return {x,y,w,h}
 }
 // Sample the two body silhouettes once. Stars follow the same paths back into the paint.
 const dustMap=[];
-function dustFor(img,key=+s.rear){
+function dustFor(img,key=+rearView){
  if(dustMap[key])return dustMap[key];
  let w=420,h=170,g=surface(w,h).getContext('2d',{willReadFrequently:true}),all=[],rand=seed(101);
  g.drawImage(img,0,0,w,h);let data=g.getImageData(0,0,w,h).data;
@@ -139,18 +145,18 @@ function dustFor(img,key=+s.rear){
  return dustMap[key]=all
 }
 function formingCar(img,x,y,w,h,f){
- let data=dustFor(img),n=film.at,vanish=n>10,near=s.rear?.608:.45;
+ let data=dustFor(img),n=film.at,vanish=n>10,near=rearView?.608:.45;
  let m=film.reverse?1:-1,base=y+h*.93;
  c.save();c.globalCompositeOperation='lighter';
  let amt=vanish?1-f:f,lim=min(data.length,[6050,4010,3000,2290,1940][level]);
  if(!vanish){
-  let x0=x+(s.rear?.73:.23)*w;
+  let x0=x+(rearView?.73:.23)*w;
   for(let j=0;j<3;j++)ellipse(c,x0,base,w*(.23+amt*.59+j*.034),h*(.06+amt*.17+j*.011),color(pal[1],.39*sin(amt*Math.PI)),1.07);
   glow(c,x0,base,w*.72,pal[1],.79*sin(amt*Math.PI),h*.041);
  }
  for(let i=0;i<lim;i++){
   let [u,v,l]=data[i],p=verts[i];
-  let z=1-smooth((f-p.w*.22-(s.rear?1-u:u)*.22)/.54);
+  let z=1-smooth((f-p.w*.22-(rearView?1-u:u)*.22)/.54);
   let a=p.a+z*4.6+t*.8,dx=x+u*w,dy=y+v*h;
   let goalX=vanish?x+w*(near+(.07+.29*p.q)*cos(a)):cx+(p.u-.5)*R*.63;
   let goalY=vanish?y+h*(.77+(.2+.6*p.q)*sin(a)):baseY+sin(a)*R*.044;
@@ -164,7 +170,7 @@ function formingCar(img,x,y,w,h,f){
 function sweepRoad(){
  let n=film.at;if(!film.on||n<1.14||n>2.31)return;
  let u=ramp(n,1.14,1.91),a=ramp(n,1.11,1.34)*(1-ramp(n,1.89,2.31)),b=rideBox();
- let x=b.x+b.w*(s.rear?.23:.316),y=b.y+b.h*(s.rear?.442:.605);
+ let x=b.x+b.w*(rearView?.23:.316),y=b.y+b.h*(rearView?.442:.605);
  let angle=(5.24+.92)*TAU+yaw+spin;
  let bx=s.mode?cx-R*.51:cx+R*cos(angle)*.379,by=s.mode?cy-R*.05:baseY+R*sin(angle)*.071;
  c.save();c.globalCompositeOperation='lighter';
@@ -233,8 +239,8 @@ function fallingStarlight(n){
 }
 function lensMenu(){
  let sel=lens.free?-1:lens.focus;
- panel('镜头','<div class="pair" style="margin:0 0 1.1em">'+btn('end',s.mode?'新年终景':'点亮圣诞树','spark','','solid')+btn('jump','从头播放','reset',0)+'</div>'+(s.mode?'<div class="pair">'+btn('bell','零点预演','burst')+btn('show','祝福烟花秀','spark')+'</div><div class="pair">'+btn('clockFace','回到倒计时','reset')+'</div>':'')+label('选择视角')+'<div class="lensgrid opts">'+['开场运镜','锁定全景','车身特写',s.mode&&s.clock&&Date.now()<endYear?'时钟特写':s.mode?'年份特写':'树顶特写'].map((k,i)=>btn('lenspick',k,['film','full','pin','spark'][i],i,sel===i?'sel':'')).join('')+'</div>'+
- label('从这里开始播放')+'<div class="pair">'+btn('jump','湖面星潮','reset',10.1)+btn('jump','银河落雪','spark',39.07)+'</div><div class="pair">'+btn('jump',s.mode?'穿过星河':'飞向树顶','spark',35.25)+btn('jump','湖畔追光','film',58.15)+'</div><p>双指或滚轮缩放，放大后拖动取景。动画只播一次，选「从头播放」可重看。轻触空白处唤回菜单。</p>')
+ panel('镜头','<div class="pair" style="margin:0 0 1.1em">'+btn('end',s.mode?'新年终景':'点亮圣诞树','spark','','solid')+btn('jump','从头播放','reset',0)+'</div>'+(s.mode?'<div class="pair">'+btn('bell','零点预演','burst')+btn('show','祝福烟花秀','spark')+'</div><div class="pair">'+btn('clockFace','回到倒计时','reset')+'</div>':'')+'<div class="pair">'+btn('orbitHome','环视归位','reset')+btn('orbitTour','环视一周','spark')+'</div>'+label('选择视角')+'<div class="lensgrid opts">'+['开场运镜','锁定全景','车身特写',s.mode&&s.clock&&Date.now()<endYear?'时钟特写':s.mode?'年份特写':'树顶特写'].map((k,i)=>btn('lenspick',k,['film','full','pin','spark'][i],i,sel===i?'sel':'')).join('')+'</div>'+
+ label('从这里开始播放')+'<div class="pair">'+btn('jump','湖面星潮','reset',10.1)+btn('jump','银河落雪','spark',39.07)+'</div><div class="pair">'+btn('jump',s.mode?'穿过星河':'飞向树顶','spark',35.25)+btn('jump','湖畔追光','film',58.15)+'</div><p>左右拖动可环视 360°，上下拖动改变俯仰。双指或滚轮缩放。动画只播一次，选「从头播放」可重看。轻触空白处唤回菜单。</p>')
 }
 function pickLens(i,offset=null){releaseEnd();
  closePanel();lens.free=false;lens.focus=i;s.movie=false;
@@ -300,7 +306,7 @@ function letterInk(n){
 function ignition(){
  if(!film.on)return;
  let n=film.at;if(n>=2.65)return;
- let b=rideBox(),headX=b.x+b.w*(s.rear?.235:.316),headY=b.y+b.h*(s.rear?.442:.605);
+ let b=rideBox(),headX=b.x+b.w*(rearView?.235:.316),headY=b.y+b.h*(rearView?.442:.605);
  let fade=1-ramp(n,.28,1.91);
  c.save();
  if(film.take===0){c.globalCompositeOperation='source-over';c.fillStyle=color('#010413',fade*.8);c.fillRect(0,0,W,H)}
@@ -314,8 +320,8 @@ function ignition(){
  }
  let light=ramp(n,.82,1.21)*(1-ramp(n,1.82,2.63));
  if(light>0){
-  let hue=s.rear?'#ff5578':'#b5ecff';
-  for(let xx of [headX,b.x+b.w*(s.rear?.418:.061)]){
+  let hue=rearView?'#ff5578':'#b5ecff';
+  for(let xx of [headX,b.x+b.w*(rearView?.418:.061)]){
    glow(c,xx,headY,b.w*.254,hue,light,.021*b.h);star(c,xx,headY,b.w*.083,hue,light);flare(c,xx,headY,b.w*.055,'#ddf9ff',.84*light,.08)
   }
  }
@@ -349,8 +355,8 @@ function secretSignal(){
 // Light starts at the headlamp and settles into an orbit on the water.
 function shoreDraw(n){
  const f=ramp(n,9.93,12.67);if(!f||!drivingBox)return;
- const b=drivingBox,hue=s.rear?'#ff9861':'#c2efff';
- const [x,y]=bookend(b.x+(s.rear?.22:.316)*b.w,b.y+(s.rear?.44:.6)*b.h);
+ const b=drivingBox,hue=rearView?'#ff9861':'#c2efff';
+ const [x,y]=bookend(b.x+(rearView?.22:.316)*b.w,b.y+(rearView?.44:.6)*b.h);
  const wave=ramp(n,10.47,12.5),light=sin(Math.PI*f);
  glow(c,x,y,W*.31,hue,.49*light,H*.011);
  const tau=.46+t*.1;

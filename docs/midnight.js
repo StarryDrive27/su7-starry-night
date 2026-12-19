@@ -134,53 +134,6 @@ function lakeClock(x,y,S,levelIn){
 }
 
 // Smooth deceleration, gravity and fading trails for two depths of fireworks.
-const volley=[
- [2.02,.19,.30,.168,0],[2.28,.79,.27,.185,1],[2.62,.37,.131,.111,2],[2.78,.69,.106,.097,0],
- [3.41,.066,.46,.135,1],[3.7,.946,.406,.183,0],[4.18,.36,.043,.092,2],
- [4.85,.126,.236,.208,0],[5.13,.876,.218,.189,1],[5.4,.93,.342,.093,2],[6.36,.24,.421,.108,2],
- [7.35,.773,.432,.137,0],[8.41,.117,.267,.15,1],[9.65,.88,.19,.139,2],[11.65,.145,.386,.112,0]
-];
-function skyFestival(g,when,water,replay){
- let unit=min(W,H),count=level>=3?54:level===2?82:132;
- for(let j=0;j<volley.length;j++){
-  let [start,u,v,size,kind]=volley[j],a=when-start;
-  if(a<-.66||a>3.08||replay&&j%3!==1)continue;
-  let x=W*u,y=H*(phone?.114+v*.72:v),radius=unit*size*(j===7||j===8?1.65:1.43),hue=['#ffbf65','#ff4943','#ffe5b0'][kind];
-  if(a<0){
-   let pct=1+a/.66,yy=lerp(water,y,1-(1-pct)**2),xx=x+.027*W*(1-pct)*(j%2?1:-1);
-   trail(g,xx+W*.006*(j%2?1:-1),yy+unit*.12*(1-pct),xx,yy,hue,1.46);
-   star(g,xx,yy,unit*.008,hue,.96);continue
-  }
-  let alpha=1-ramp(a,.43,3.04);
-  let flash=Math.exp(-6*a);glow(g,x,y,radius*1.25,hue,.68*flash+.115*alpha);
-  needle(g,x,y,radius*.4,hue,flash);
-  glow(g,x,water,radius*.74,hue,.32*alpha,.024*H);
-  for(let m=0;m<16;m++){
-   let p=verts[881+m*4+j];
-   glow(g,x+(p.w-.5)*radius*.77,water+H*.115*p.u,radius*.038,hue,alpha*.36*p.v,H*.115*p.u)
-  }
-  // Drag shortens each shell's rise, leaving the long tails to fall independently.
-  let r=1-Math.exp(-a*2.36),p0=max(0,a-(.18+.152*a)),last=1-Math.exp(-p0*2.36);
-  let p1=lerp(p0,a,.68),mid=1-Math.exp(-p1*2.36),width=max(.72,unit*.00122);
-  const tails=new Path2D(),tips=new Path2D(),sparks=new Path2D();
-  for(let i=0;i<count;i++){
-   let p=verts[2870+j*140+i],angle=i*2.39996+j,z=radius*(.19+.86*Math.sqrt(p.u)),dx=z*cos(angle),dy=z*sin(angle)*.94,gravity=radius*(.128+.047*p.w);
-   let k=(1-ramp(a,1.1*p.q+.28,1.69+1.38*p.v))*(.54+.46*p.q)*(.83+.17*cos(p.b+a*14));if(k<.018)continue;
-   let X=x+dx*r,Y=y+dy*r+gravity*a*a;
-   let X1=x+dx*mid,Y1=y+dy*mid+gravity*p1*p1;
-   if(k>.18){
-    tails.moveTo(x+dx*last,y+dy*last+gravity*p0*p0);
-    tails.quadraticCurveTo(x+dx*(last+mid)*.5,y+dy*(last+mid)*.5+gravity*p1*p0,X1,Y1);
-    let front=i%6?tips:sparks;front.moveTo(X1,Y1);front.lineTo(X,Y)
-   }
-   star(g,X,Y,1.85+5.2*p.q,i%7?hue:'#fff6cf',k);
-   if(i%4===0)star(g,X1,Y1,3.5,'#fff4c4',k*.82)
-  }
-  g.lineWidth=width*.76;g.strokeStyle=color(hue,alpha*.43);g.stroke(tails);
-  g.lineWidth=width;g.strokeStyle=color(hue,alpha*.89);g.stroke(tips);
-  g.strokeStyle=color('#fff6cd',alpha*.71);g.stroke(sparks);
- }
-}
 function goldWidth(index,u){
  const edge=index===1?1:.25+.75*ramp(u,0,.14)*(1-ramp(u,.85,1));
  return edge*(12.9+4.6*cos(TAU*(u*(index===1?2:1.5)-.28)))
@@ -381,7 +334,7 @@ function drawMidnight(g){
  let flash=(1-ramp(a,.07,1.06))*ramp(a,-.16,.02);
  glow(g,W*.5,water,W*.64,'#ffb452',.71*flash+.55*glint+.056*lit,H*.092);
  glow(g,W*.5,water,W*.47,'#fff5bd',.77*flash+.79*glint,H*.005);
- if(a<15)skyFestival(g,a,water,false);
+ if(a<15)nova.draw(g,a,water,b,true,true);
  waterSpark(g,a,water,lit);
  yearChisel(g,W*.5,skyY,yearW,a);
  unspool(g,b,W*.5,skyY,yearW,a,manual);
