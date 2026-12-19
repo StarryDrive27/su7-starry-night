@@ -19,23 +19,40 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/release" <<'SUMS'
-          b5f91061b4725554bccf607ebd6af15e81b06cf63d857f8c127ca785d0ed0c51  coupe.js
+          fd68b0fceeb2837660607b567a1332187975f21a98b9e9aa77c236e55702389c  coupe.js
+          dee1328f79474eac931140b01d3e42851266682d15979cd87fa964993d35bad9  finale.js
+          81006dd819eb54df33db773e2d98186e990dc5e9fbbf667c955b7fdfae002fa8  img/petal.webp
+          a29992d32eb6fc5531db02e1883562648cd597963c421da9d1e7c1526ae72fe5  midnight.js
+          a85cb29023214b548456f2c17373e5ee24c8eb911a61b497d89036bc15b0cefa  nova.js
+          338009fc961d6c0f3ae85d71bb8ae4993307e3d4efacfaf0bbd9230273ad43bf  orbit.js
+          013635f1d110ed1405c42d65a5089a71f51f1451620ebf20b878a047f31e4f1a  story.js
+          81d97fd8b4db4e97137eedc7272691b413660ca0b5dc769d5622c94dd2a39808  style.css
+          d57c3d90f8cc2a4b2df1e568eab20d09f87cdece47e0b396756a7e853159dfbc  ui.js
+          813dd1c1a916387958c23ec3b35cf1ed0805d994d7a46b93af81311419c8b2f8  view.js
           SUMS
           if sha256sum --quiet -c "$RUNNER_TEMP/release" 2>/dev/null; then
-            echo "Version 15 already up to date."
+            echo "Version 16 already up to date."
             exit 0
           fi
           sha256sum -c - <<'BASE'
-          09bb77342d2bb10d1d77d210163adea07526f11a6a8ae4b8e23f2530404b7fea  coupe.js
-          f3a861b5cee940550ed30904f6ff361872da5132a2ee56dbd703f10c4179471e  index.html
+          b5f91061b4725554bccf607ebd6af15e81b06cf63d857f8c127ca785d0ed0c51  coupe.js
+          34c9f8ff38f2948ae93d7f480f8b1029437f026d8a0c888e02424a1e612e8706  finale.js
+          6472c6aaa2b2ea28fa00e4b4d2e5bc98a842714d6434bf7a35df3bac3530acb5  index.html
+          eb8b520a017b38a7b500f5059b19483da33b2dfad111d726b95be0ad673cfaa2  midnight.js
+          0045e6f4eda469dedfc4eb9c7bdd9c0c30aa50604d93fed9cb15282e1da57c56  nova.js
+          ed418747eaf0e57077c0dcebcaa5c3a69d95c0d674ddcc688271aa661746f6a3  orbit.js
+          f8343e2de4957c162ba7a3e028a72842553d0cb25e0051325e6ab1688288be47  story.js
+          117e65b884a92248d28e19b1148949caa194d4c37e56be907af2c12a3ad9bd7e  style.css
+          0c4ef7f0b8aee9d172b791324156e6af15bc008bf166574363b69a696ea14e40  ui.js
+          36d5531926a6e2c4a2959747d85d5c41c0556e8c4672a4f8db26a6b16c7a090a  view.js
           BASE
           fetch_asset() {
             local file="$1"
-            curl --fail --location --proto-redir '=https' --silent --show-error --proto '=https' --connect-timeout 15 --max-time 75 --retry 3 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file?v=50"
+            curl --fail --location --proto-redir '=https' --silent --show-error --proto '=https' --connect-timeout 15 --max-time 75 --retry 3 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file?v=51"
           }
           export -f fetch_asset
           awk '{print $2}' "$RUNNER_TEMP/release" | xargs -P 4 -n 1 bash -c 'fetch_asset "$1"' _
           sha256sum -c "$RUNNER_TEMP/release"
           awk '{print $2}' "$RUNNER_TEMP/release" | xargs git add --
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Match front and rear door handles to every paint color'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Restore classic SU7 and original fireworks, isolate effects and restore weather'
           git push origin HEAD:main
