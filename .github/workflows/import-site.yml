@@ -19,44 +19,23 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/release" <<'SUMS'
-          8214e93365f0a83eef5028e3ee2da7fc43f69c533ff372b7a05e570d7d7bfbf2  core.js
-          09bb77342d2bb10d1d77d210163adea07526f11a6a8ae4b8e23f2530404b7fea  coupe.js
-          34c9f8ff38f2948ae93d7f480f8b1029437f026d8a0c888e02424a1e612e8706  finale.js
-          eb8b520a017b38a7b500f5059b19483da33b2dfad111d726b95be0ad673cfaa2  midnight.js
-          e20f52b4b918a06f42fb44a06af095e7ca7aba3003afb9e30025cf95581772bd  music/bonus.js
-          88e4f156511c654004e2e4aa2e6b2552f6a4e429c67d536ecd2272330edd79f4  music/comet.mp3
-          e5165da3362608eb178cdd88a7d5880feb0c025ed9fc6d65f540ca1a31b0e7a1  music/orbit.mp3
-          0045e6f4eda469dedfc4eb9c7bdd9c0c30aa50604d93fed9cb15282e1da57c56  nova.js
-          ed418747eaf0e57077c0dcebcaa5c3a69d95c0d674ddcc688271aa661746f6a3  orbit.js
-          f8343e2de4957c162ba7a3e028a72842553d0cb25e0051325e6ab1688288be47  story.js
-          117e65b884a92248d28e19b1148949caa194d4c37e56be907af2c12a3ad9bd7e  style.css
-          0c4ef7f0b8aee9d172b791324156e6af15bc008bf166574363b69a696ea14e40  ui.js
-          36d5531926a6e2c4a2959747d85d5c41c0556e8c4672a4f8db26a6b16c7a090a  view.js
+          b5f91061b4725554bccf607ebd6af15e81b06cf63d857f8c127ca785d0ed0c51  coupe.js
           SUMS
           if sha256sum --quiet -c "$RUNNER_TEMP/release" 2>/dev/null; then
-            echo "Version 14 already up to date."
+            echo "Version 15 already up to date."
             exit 0
           fi
           sha256sum -c - <<'BASE'
-          61b13943c1654c70fb0a68ca866aaaf04e9cd78967786c1038a471b1bdf30d4d  core.js
-          2d074f2fa40780c9c48110e9a02a0968a8c0254b22d6aaaefd36f645caa1e5fd  finale.js
+          09bb77342d2bb10d1d77d210163adea07526f11a6a8ae4b8e23f2530404b7fea  coupe.js
           f3a861b5cee940550ed30904f6ff361872da5132a2ee56dbd703f10c4179471e  index.html
-          90a0ce6e3791858f23112cf8ecdcea9bec01062d5c759d995e67528655fa3873  midnight.js
-          397043be9b3122801eddc0d6615337bab817714b3fa7ced44fa7aabe15bdcea2  nova.js
-          8666e7165748669a140a7bb63d9ea1c3b2d153292feb0fa2b773c749b8114a6c  orbit.js
-          6496a7489f224fc488930d2a8b3ff96876d080f51850ff50010a8dc1ee287c6a  story.js
-          0959ad4f0d4a08cbd2ab8288d35fe90c415c4b17f5ad9caf239599061d1879f8  style.css
-          c2fe5b76d0ee747a075306137a8175f218e0f93b6e1d855dec8c1de7f1c8c402  ui.js
-          72cd46dc7efb2d110404c0e2075be7b00e2bbc55f9b904697bf0dcb79a2c63b4  view.js
           BASE
-          for asset in coupe.js music/bonus.js music/comet.mp3 music/orbit.mp3; do test ! -e "$asset"; done
           fetch_asset() {
             local file="$1"
-            curl --fail --location --proto-redir '=https' --silent --show-error --proto '=https' --connect-timeout 15 --max-time 75 --retry 3 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file?v=49"
+            curl --fail --location --proto-redir '=https' --silent --show-error --proto '=https' --connect-timeout 15 --max-time 75 --retry 3 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file?v=50"
           }
           export -f fetch_asset
           awk '{print $2}' "$RUNNER_TEMP/release" | xargs -P 4 -n 1 bash -c 'fetch_asset "$1"' _
           sha256sum -c "$RUNNER_TEMP/release"
           awk '{print $2}' "$RUNNER_TEMP/release" | xargs git add --
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update car mesh, tap-to-start animation, on-site music and winter effects'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Match front and rear door handles to every paint color'
           git push origin HEAD:main
