@@ -94,7 +94,7 @@ function finalCar(g){
  g.globalCompositeOperation='source-over';
  let img=picture(rearView?'rear':'su7');if(!img.drawable)return;
  let {x,y,w,h}=hold.box,edge=y+.953*h,src=paintedCar(img);
- const cacheKey=[s.paint,s.rim,rearView,w,h,hold.d,s.rim===2&&picture("petal").drawable].join(),before=g;
+ const cacheKey=[s.paint,s.rim,rearView,w,h,hold.d,s.rim===2&&picture("plum").drawable].join(),before=g;
  if(hold.vehicleKey!==cacheKey){
  hold.vehicleKey=cacheKey;
  const scale=hold.d;

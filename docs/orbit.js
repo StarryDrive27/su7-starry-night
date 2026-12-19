@@ -132,7 +132,7 @@ function snowParallax(g){
  g.restore()
 }
 // Real wheel faces from the two vehicle views, projected back onto their original ellipses.
-const rims=[[[449,309,46,64,.040],[881,294,35.6,57,-.075]],[[614,308,34.9,78,.044],[932,277,25.7,66,-.024]]];
+const rims=[[[450.5,308.6,44.4,63,.009,-.09],[881.6,292.8,35.8,57.4,-.009,-.14]],[[618.55,309.8,33.95,79.9,.003,-.24],[933.3,277.6,25.5,67.4,-.002,-.24]]];
 let sportFace;
 function silverRim(){
  const a=surface(256,256),g=a.getContext('2d');g.translate(128,128);
@@ -147,13 +147,42 @@ function silverRim(){
  }
  ring(30,steel);ring(22,'#242833');ellipse(g,0,0,15,15,'#acbcca',2);return a
 }
-function wheelFace(g,img,dim,x,y,a,b,angle,style){
- g.save();g.translate(x,y);g.scale(a,b);g.beginPath();g.arc(0,0,1,0,TAU);g.clip();g.rotate(angle);
- if(style===2&&picture('petal').drawable)g.drawImage(picture('petal'),-1,-1,2,2);
- else if(style===1){sportFace||=silverRim();g.drawImage(sportFace,-1,-1,2,2)}
+// Deproject the recessed hub once so the centre cap doesn't orbit the axle.
+const originalSpokes=new Map();
+function centredFace(img,dim){
+ if(originalSpokes.has(dim))return originalSpokes.get(dim);
+ const [x,y,rx,ry,,offset]=dim,r=img.naturalWidth/1000,N=168;
+ const tile=surface(N,N),g=tile.getContext('2d',{willReadFrequently:true});
+ g.drawImage(img,(x-rx)*r,(y-ry)*r,rx*r*2,ry*r*2,0,0,N,N);
+ const original=g.getImageData(0,0,N,N),pixels=g.createImageData(N,N);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const u=(i+.5)*2/N-1,v=(j+.5)*2/N-1,d=offset*max(0,1-u*u-v*v);
+  const k=4*(j*N+i),at=4*(j*N+Math.round(i+d*N/2));
+  for(let n=0;n<4;n++)pixels.data[k+n]=original.data[at+n]
+ }
+ g.putImageData(pixels,0,0);originalSpokes.set(dim,tile);return tile
+}
+// One axle sprite per frame, reused by the water reflection. Only the spokes rotate.
+const plumCache=[{},{}];
+function plumFace(angle,front,fromRear){
+ const img=picture('plum'),size=img.naturalHeight,entry=plumCache[+front];
+ if(entry.angle===angle&&entry.fromRear===fromRear&&entry.canvas)return entry.canvas;
+ const a=entry.canvas||(entry.canvas=surface(224,224)),g=a.getContext('2d');
+ entry.angle=angle;entry.fromRear=fromRear;
+ g.clearRect(0,0,224,224);g.save();g.translate(112,112);
+ g.save();
+ if(front===fromRear)g.rotate(Math.PI);
+ g.drawImage(img,size*(front?1:2),0,size,size,-112,-112,224,224);
+ g.restore();g.rotate(angle);
+ g.drawImage(img,0,0,size,size,-112,-112,224,224);
+ g.restore();return a
+}
+function wheelFace(g,img,dim,x,y,a,b,angle,style,front=true,fromRear=false){
+ g.save();g.imageSmoothingQuality='medium';g.translate(x,y);g.scale(a,b);g.beginPath();g.arc(0,0,1,0,TAU);g.clip();
+ if(style===2&&picture('plum').drawable)g.drawImage(plumFace(angle,front,fromRear),-1,-1,2,2);
+ else if(style===1){sportFace||=silverRim();g.rotate(angle);g.drawImage(sportFace,-1,-1,2,2)}
  else if(img.drawable){
-  const ratio=img.naturalWidth/1000;
-  g.drawImage(img,(dim[0]-dim[2])*ratio,(dim[1]-dim[3])*ratio,dim[2]*ratio*2,dim[3]*ratio*2,-1,-1,2,2);
+  g.rotate(angle);g.drawImage(centredFace(img,dim),-1,-1,2,2);
  }
  g.restore()
 }
@@ -171,7 +200,7 @@ function rollWheels(g,x,y,w,h,motion){
  for(const dim of rims[+rearView]){
   const [px,py,a,b,r]=dim;
   g.save();g.translate(x+px*u,y+py*u);g.rotate(r);
-  wheelFace(g,src,dim,0,0,(a+.7)*u*scale,(b+.6)*u*scale,angle,s.rim);
+  wheelFace(g,src,dim,0,0,(a+.7)*u*scale,(b+.6)*u*scale,angle,s.rim,dim===rims[+rearView][+rearView],rearView);
   g.restore()
  }
 }

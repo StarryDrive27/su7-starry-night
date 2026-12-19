@@ -9,12 +9,12 @@ function picture(file){if(assets[file])return assets[file];const v=new Image();a
   v.drawable=true;
   if(file===s.scene)stale=true;
   if(file==='su7'||file==='rear')idleFrame(()=>dustFor(v,+(file==='rear')));
-  if((file==='rear'||file==='petal')&&$('rim0'))drawRimOptions();
+  if((file==='rear'||file==='plum')&&$('rim0'))drawRimOptions();
 
  };
  if(typeof v.decode==='function')v.decode().then(ready,ready);else ready()
 };v.src='img/'+(file==='su7'?'pearl':file==='rear'?'saturn':file)+'.webp';return v}
-picture(0);picture('su7');picture('rear');picture('petal');
+picture(0);picture('su7');picture('rear');picture('plum');
 const color=(hex,a)=>hex+padHex(Math.round(255*clamp(a))),padHex=v=>v.toString(16).padStart(2,'0');
 function ellipse(g,x,y,rx,ry,col,lw=1,rot=0){if(rx<=0||ry<=0)return;g.beginPath();g.ellipse(x,y,rx,ry,rot,0,TAU);g.strokeStyle=col;g.lineWidth=lw;g.stroke()}
 const idleFrame=task=>window.requestIdleCallback?window.requestIdleCallback(task,{timeout:800}):setTimeout(task,56);
@@ -409,8 +409,14 @@ trip=film.on?film.at:fx===3?((t-driveFrom)*phase)%20:6;let approach=1-smooth(tri
 power=.28+.125*cos(t*1.06)+.5*approach+.83*leave+.17*bass+.09*pulse;
 let roll=fx===3?1:1-ramp(trip,2.27,4.6);
 power*=roll;if(fx===3)power+=.75;else if(film.cut===0)power=0;
-const coast=film.on?ramp(trip,1.35,2.48)*(1-ramp(trip,4.23,6.27)):0;
-wheel=(wheel+dt*(coast*3.4+(fx===3?min(8,2.3*roll+power*7):0)))%TAU;roads+=dt*(.22*roll+power*.58);
+const coast=film.on&&!(s.mode&&film.take===0)?ramp(trip,1.35,2.48)*(1-ramp(trip,4.23,6.27)):0;
+if(film.on&&film.cut===2&&trip>=8.9){
+ // Projected wheel travel follows the same easing as the chassis, even if frames drop.
+ const run=lakeTravel(trip);
+ const radius=car.w*chaseScale()*.08;
+ wheel=(run/(radius*(rearView?.93:.82)))%TAU;
+}else wheel=(wheel+dt*(coast*3.4+(fx===3?min(8,2.3*roll+power*7):0)))%TAU;
+roads+=dt*(.22*roll+power*.58);
 if(trip<.42&&t-lastCloud>2){lastCloud=t;flash=t}
 if(trip>=4.8&&trip<5.18&&t-flareTime>3){flareTime=t;if(fx<0&&wall-showStart>17){if(s.mode){rocket(W*.11,H*.215,0,1.39);rocket(W*.896,H*.242,.51,1.31)}else{rocket(W*.855,H*.282,0,.87);rocket(W*.135,H*.497,.74,.46)}}}
 }
@@ -489,8 +495,13 @@ ctx.globalCompositeOperation='source-over';return carBuffer}
 function vehicle(){
 if(!s.visibleCar||fx===4&&t-fxStart>.79)return;let img=picture(rearView?'rear':'su7');if(!img.drawable)return;
 let {x,y,w,h}=drivingBox=rideBox();let edge=y+h*.937,k=1-(fx===4?smooth((t-fxStart)*1.32):0);
-if(k<=.01||film.body<=.002)return;
-if(film.body<1&&fx!==4){formingCar(img,x,y,w,h,film.body);k*=ramp(film.body,.43,.988);if(k<.005)return}
+const arriving=yearEntry();
+if(arriving){
+ waterArrival(drivingBox,film.at);
+ k=ramp(film.at,2.66,4.58);
+ if(k<.005)return
+}else if(k<=.01||film.body<=.002)return;
+if(!arriving&&film.body<1&&fx!==4){formingCar(img,x,y,w,h,film.body);k*=ramp(film.body,.43,.988);if(k<.005)return}
 const bw=Math.round(level?min(755,car.w*D*1.07):min(1430,car.w*D*1.65));if(carBuffer.width!==bw||carBuffer.height!==Math.round(bw*h/w))carBuffer=surface(bw,bw*h/w);
 let auto=paintedCar(img);
 if(fx===3&&level<2)auto=makeCar(auto);
@@ -501,11 +512,11 @@ c.save();c.translate(x,edge+(edge-y)*.9);c.scale(1,-.90);c.globalAlpha=.25*k*dom
 c.globalAlpha=k*dome.carLight;c.drawImage(auto,x,y,w,h);
 rollWheels(c,x,y,w,h,true);
 c.globalCompositeOperation='lighter';
-let bl=max(0,1-(t-flash)*.89);if(s.mode&&s.clock&&trip>4)bl=max(bl,.16*(1+cos(t*1.83)));if(film.on)bl=max(bl,1-abs(film.at-1.83)*2.1);
+let bl=arriving?0:max(0,1-(t-flash)*.89);if(s.mode&&s.clock&&trip>4)bl=max(bl,.16*(1+cos(t*1.83)));if(film.on)bl=max(bl,1-abs(film.at-1.83)*2.1);
 if(!rearView){
 for(let [x1,y1] of [[.056,.609],[.318,.6]]){
 let u=x+w*x1,v=y+h*y1;glow(c,u,v,w*(.075+bl*.1),'#65abff',.34+.22*pulse+bl*.42,h*.094);
-star(c,u,v,w*(.034+.022*pulse+bl*.08),'#bbf5ff',.95);glow(c,u,v,w*.128,'#c7faff',.66+bl,.75+bl*1.5);
+star(c,u,v,w*(.034+.022*pulse+bl*.08),'#bbf5ff',.95*(arriving?k:1));if(arriving)c.globalAlpha=k*dome.carLight;glow(c,u,v,w*.128,'#c7faff',.66+bl,.75+bl*1.5);
 glow(c,u-w*.12,edge+.045*h,w*.22,pal[1],.21+bl*.4,h*.07)}
 }else{glow(c,x+w*.26,y+h*.445,w*.235,'#fa253c',.43+.35*pulse+bl,h*.047);glow(c,x+w*.22,edge,w*.21,'#ff1639',.21+.12*pulse,h*.088)}
 nightLights(c,drivingBox,k);if(bl>0){for(let j=0;j<3;j++){let z=(1-bl+j*.13)%1;ellipse(c,x+w*.44,edge,w*(.55+z*.67),h*(.09+z*.41),color(pal[1],(1-z)*bl),2)}}

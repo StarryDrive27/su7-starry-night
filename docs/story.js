@@ -4,7 +4,7 @@ const lens={z:1,x:.5,y:.5,focus:0,free:false,goal:1,tx:.5,ty:.5};
 const film={on:false,at:0,origin:0,take:0,tree:1,body:1,dusk:0,halo:0,cut:0,reverse:false,iris:0,view:0};
 const ramp=(n,a,b)=>smooth((n-a)/(b-a));
 function reprise(offset=0){
- film.route=0;film.longTake=offset>=10.5;film.origin=t-realMark(offset);film.on=false;film.grid=null;film.at=offset;driveFrom=t-offset;flareTime=-20;start=t-.1;
+ wheel=0;film.route=0;film.longTake=offset>=10.5;film.origin=t-realMark(offset);film.on=false;film.grid=null;film.at=offset;driveFrom=t-offset;flareTime=-20;start=t-.1;
 }
 function aimAt(z,x,y){
  let h=.5/z;
@@ -102,6 +102,8 @@ function beginShot(dt){
  c.save();c.translate(.5*W,.5*H);c.scale(lens.z,lens.z);c.translate(-lens.x*W,-lens.y*H)
 }
 function worldHit(x,y){[x,y]=screenLens.hit(x,y);return [(x-.5*W)/lens.z+lens.x*W,(y-.5*H)/lens.z+lens.y*H]}
+function lakeTravel(n){return W*.51*ramp(n,9.32,14.83)}
+function chaseScale(){return 1+.054*cos(4.85*.67+.5)}
 function driveShot(){
  let n=film.at,dir=rearView?1:-1;
  if(film.cut===0&&fx!==3){
@@ -113,8 +115,8 @@ function driveShot(){
  let d=s.moving?1:0;
  let q=film.on?min(n,4.85):4.85;
  let follow=(.039*sin((q-1.5)*.69)+.015*sin(q*.99))*d;
- if(film.on&&film.cut===2)follow+=.51*ramp(n,9.32,14.83);
- let z=1+d*(.054*cos(q*.67+.5)-.34*v);
+ if(film.on&&film.cut===2)follow+=lakeTravel(n)/W;
+ let z=q===4.85&&d?chaseScale():1+d*(.054*cos(q*.67+.5)-.34*v);
  let w=car.w*z,h=w*(rearView?.416:.4);
  let x=car.x+car.w*.5+sin(yaw)*W*.068+dir*W*(follow-v*sw*(phone?.24:.39))-w*.5;
  let y=car.y+car.h*.964+(z-1)*H*.139-h*.965+sin(t*8)*power*.35;
@@ -159,7 +161,7 @@ function formingCar(img,x,y,w,h,f){
 }
 function bodyLamp(b){return [b.x+b.w*(rearView?.235:.316),b.y+b.h*(rearView?.442:.605)]}
 function sweepRoad(){
- let n=film.at;if(!film.on||n<1.46||n>2.98)return;
+ let n=film.at;if(!film.on||yearEntry()||n<1.46||n>2.98)return;
  let u=ramp(n,1.46,2.54),a=ramp(n,1.46,1.72)*(1-ramp(n,2.54,2.98)),b=rideBox();
  let [x,y]=bodyLamp(b);
  let angle=(5.24+.92)*TAU+yaw+spin;
@@ -247,7 +249,7 @@ function pickLens(i,offset=null){
  if(i!==1||offset!==null)changeEffect(-1);
  let sectionIndex=offset===null?0:Math.floor(offset/takeLength);
  reprise(offset===null?0:offset-sectionIndex*takeLength);
- film.route=sectionIndex;
+ film.route=sectionIndex;if(sectionIndex===2)film.longTake=true;
  if(offset!==null){if(offset===0){orbitReset();music.currentTime=0}if(music.paused)startSound();menuShow(false)}
 }
 $('lens').onclick=lensMenu;
@@ -298,7 +300,7 @@ function letterInk(n){
  c.restore()
 }
 function ignition(){
- if(!film.on)return;
+ if(!film.on||yearEntry())return;
  let n=film.at;if(n>=2.65)return;
  let b=rideBox(),[headX,headY]=bodyLamp(b);
  let fade=1-ramp(n,.28,1.91);
@@ -370,4 +372,87 @@ function shoreDraw(n){
   add(xx,yy,2+5*p.w,i%4?'#ffd492':hue,wave*(.26+.67*p.u))
  }
  points.flush();glow(c,.5*W,.71*H,W*.49,'#ffcb78',.42*wave,H*.017)
+}
+
+// This cue belongs only to the ordinary New Year's Eve opening.
+// Its two sets of strokes follow the old front and rear plates in 1000-unit space.
+const arrivalCurves=[];
+function yearEntry(){
+ return s.mode&&film.on&&film.take===0&&film.at<5.4&&!hold.locked&&!hold.open&&!clockShow.kind&&fx<0
+}
+function arrivalLines(back){
+ if(arrivalCurves[+back])return arrivalCurves[+back];
+ const lines=back?[
+  [[957,195],[935,142,887,141,829,116],[759,50,699,19,612,13],[432,-4,339,19,184,115],[134,130,100,130,61,171]],
+  [[58,182],[143,129,284,182,453,151],[601,133,753,134,880,145]],
+  [[142,124],[314,92,479,156,526,104],[621,2,686,24,779,123]],
+  [[53,183],[40,231,42,304,71,324],[182,361,454,351,547,341],[575,163,651,152,672,327],[752,326,842,318,894,311],[907,143,959,165,966,300]],
+  [[105,166],[41,175,51,193,104,193],[211,194,368,193,456,189],[548,186,455,156,391,165]]
+ ]:[
+  [[950,199],[932,170,853,167,817,138],[724,63,616,47,467,77],[390,94,340,139,287,165],[195,182,106,174,54,232]],
+  [[56,254],[183,197,317,210,428,183],[559,161,743,190,920,158]],
+  [[293,165],[446,32,732,19,821,137],[827,172,686,162,502,161]],
+  [[45,234],[36,261,41,294,37,329],[62,358,260,350,377,344],[379,202,504,145,511,337],[583,335,774,313,820,311],[845,153,935,209,931,306]],
+  [[227,252],[245,244,301,217,346,214],[362,214,378,210,354,244],[346,262,312,265,228,253]]
+ ];
+ return arrivalCurves[+back]=lines.map(sampleCurve)
+}
+function waterArrival(b,n){
+ const {x,y,w,h}=b,edge=y+h*.937,scale=w/1000;
+ const gold='#ffcf86',ice='#c1e7ff',fade=1-ramp(n,3.03,4.58);
+ const line=arrivalLines(rearView),origin=line[0][0];
+ const x1=x+origin[0]*scale,y1=y+origin[1]*scale;
+ c.save();c.globalCompositeOperation='source-over';
+ c.fillStyle=color('#010614',.52*fade+.46*(1-ramp(n,0,1.4)));c.fillRect(-W*.15,-H*.15,1.3*W,1.3*H);
+ c.globalCompositeOperation='lighter';
+ const sweep=ramp(n,.02,1.23),light=ramp(n,.02,.36)*(1-ramp(n,1.08,1.75));
+ if(light>.002){
+  const curve=u=>[lerp(W*1.03,x1,u)-w*.079*sin(Math.PI*u),edge+H*.061*(1-u)-.03*H*sin(u*Math.PI)+(y1-edge)*u**4];
+  for(let i=0;i<85;i++){
+   const p=clamp(sweep-i*.0065),[a,d]=curve(p),k=light*(1-i/85);
+   if(!p)break;
+   glow(c,a,d,w*.021,gold,k*.42,1.8);
+   if(i%3===0)glow(c,a,d+H*.006,w*.008,gold,k*.12,H*.044);
+   if(!i)needle(c,a,d,w*.064,'#ffdf9e',light)
+  }
+ }
+ const alive=ramp(n,.97,1.3)*(1-ramp(n,3.2,4.38));
+ if(alive>.001){
+  c.save();c.translate(x,y);c.scale(scale,scale);c.lineJoin='round';c.lineCap='round';
+  for(let j=0;j<5;j++){
+   const p=ramp(n,[.99,1.61,1.84,2.04,2.53][j],[2.58,2.92,2.96,3.49,3.14][j]);
+   if(!p)continue;
+   const tone=j===4&&rearView?'#ff5466':j===1?'#ffe4b6':ice;
+   const path=line[j],energy=alive*(j===2||j===3?.58:1);
+   arcLine(c,path,0,p);
+   for(let [width,opacity] of [[20,.033],[7,.145],[2.05,.76]]){
+    c.lineWidth=max(width,1/scale);c.strokeStyle=color(tone,energy*opacity);c.stroke()
+   }
+   const hot=energy*(1-ramp(p,.72,1)),tip=path[Math.floor(600*p)];
+   arcLine(c,path,max(0,p-.135),p);c.strokeStyle=color('#fff9f1',hot);c.lineWidth=3.1;c.stroke();
+   needle(c,tip[0],tip[1],j===0?47:26,tone,hot);
+   for(let i=0;i<56;i++){
+    const v=verts[310+j*60+i],u=p-v.u*.24;
+    if(u<=0)continue;
+    const [a,d]=path[Math.floor(u*600)];
+    star(c,a+v.u*12*sin(v.a+t),d-v.u*v.u*57*v.w,2+9*v.q,tone,hot*(1-v.u)*v.w)
+   }
+  }
+  c.restore()
+ }
+ const on=ramp(n,2.59,3.06)*(1-ramp(n,3.38,4.16)),lamp=rearView?'#ff345a':'#c4eaff';
+ if(on>.001){
+  const [a,d]=bodyLamp(b);
+  needle(c,a,d,w*.099,lamp,on);glow(c,a,d,w*.21,lamp,on*.58,h*.075);
+  glow(c,a,edge,w*.17,lamp,on*.46,h*.042)
+ }
+ const echo=ramp(n,2.85,3.61)*(1-ramp(n,4.15,5.4));
+ if(echo>.001){
+  const p=ramp(n,2.86,5.37);
+  for(let j=0;j<108;j++){
+   const v=verts[1490+j],a=x+w*(.35+(v.u-.5)*(.43+.81*p)),d=edge+(H-edge)*(.02+p*v.w*.94);
+   glow(c,a,d,w*(.006+.056*v.q**3),j%3?gold:ice,echo*(1-p*.57)*(.28+.27*sin(v.a+n*5)),.62+v.q*.67)
+  }
+ }
+ c.restore()
 }
