@@ -1,7 +1,7 @@
 "use strict";
 // The lens moves around the installation. The sky is periodic, the car is on the near plane.
 const dome={velocity:0,last:0,lampStart:0,carLight:1,manual:-9,ratio:1,goal:1,az:0,frames:0,measured:0,started:0,stalls:0,particles:0,spent:0,load:1,plates:new WeakMap()};
-function orbitReset(){dome.tour=null;dome.velocity=0;dome.ratio=dome.goal=1;dome.manual=-9;pitch=yaw=0;coupe.reset()}
+function orbitReset(){dome.tour=null;dome.velocity=0;dome.ratio=dome.goal=1;dome.manual=-9;pitch=yaw=0;screenLens.reset()}
 function orbitDrag(dx,dy){
  const now=performance.now(),delta=dx*TAU/max(465,W*.86);
  dome.velocity=lerp(dome.velocity,clamp(delta*1000/max(10,now-dome.last),-4,4),.46);
@@ -32,7 +32,10 @@ function orbitTick(dt,now){
  }
  dome.ratio=lerp(dome.ratio,dome.goal,1-Math.exp(-dt*13));
  dome.az=yaw%TAU;
- coupe.tick(dt);dome.carLight=1;
+ screenLens.tick(dt);
+ const theta=cos(dome.az),back=!!s.rear!==(theta<0);
+ if(back!==rearView){dome.lampStart=t;rearView=back}
+ dome.carLight=.26+.74*ramp(abs(theta),0,.26);
  if(!s.mode&&fx<0)dome.engine=dome.engine||'Canvas';else{dome.particles=0;dome.engine='Canvas'}
  if(!dome.started||now-dome.started>3000){dome.started=now;dome.frames=dome.stalls=0}
  dome.frames++;if(dt>.05)dome.stalls++;
@@ -129,7 +132,7 @@ function snowParallax(g){
  g.restore()
 }
 // Real wheel faces from the two vehicle views, projected back onto their original ellipses.
-const rims=[[[450,309,44,62,.076],[880,293,34.7,56.4,-.083]],[[617,308,33.2,77.4,.044],[932,277,24.9,65.4,-.024]]];
+const rims=[[[449,309,46,64,.040],[881,294,35.6,57,-.075]],[[614,308,34.9,78,.044],[932,277,25.7,66,-.024]]];
 let sportFace;
 function silverRim(){
  const a=surface(256,256),g=a.getContext('2d');g.translate(128,128);
@@ -146,7 +149,8 @@ function silverRim(){
 }
 function wheelFace(g,img,dim,x,y,a,b,angle,style){
  g.save();g.translate(x,y);g.scale(a,b);g.beginPath();g.arc(0,0,1,0,TAU);g.clip();g.rotate(angle);
- if(style){sportFace||=silverRim();g.drawImage(sportFace,-1,-1,2,2)}
+ if(style===2&&picture('petal').drawable)g.drawImage(picture('petal'),-1,-1,2,2);
+ else if(style===1){sportFace||=silverRim();g.drawImage(sportFace,-1,-1,2,2)}
  else if(img.drawable){
   const ratio=img.naturalWidth/1000;
   g.drawImage(img,(dim[0]-dim[2])*ratio,(dim[1]-dim[3])*ratio,dim[2]*ratio*2,dim[3]*ratio*2,-1,-1,2,2);
@@ -157,12 +161,18 @@ function drawRimOptions(){
  let img=picture('rear');
  for(let j=0;j<3;j++){
   let g=$('rim'+j).getContext('2d');g.fillStyle='#0e1119';g.beginPath();g.arc(55,55,55,0,TAU);g.fill();
-  if(j<2)wheelFace(g,img,rims[1][0],55,55,47,47,0,j);
-  else{
-   g.translate(55,55);ellipse(g,0,0,47,47,'#becce1',3);g.lineWidth=5;g.strokeStyle='#e8edf8';
-   for(let k=0;k<5;k++){g.rotate(TAU/5);g.beginPath();g.moveTo(0,-8);g.bezierCurveTo(37,-43,1,-60,0,-34);g.bezierCurveTo(-4,-60,-36,-43,0,-8);g.stroke()}
-   ellipse(g,0,0,9,9,'#9aadc3',4)
-  }
+  wheelFace(g,img,rims[1][0],55,55,47,47,0,j)
+ }
+}
+function rollWheels(g,x,y,w,h,motion){
+ const src=picture(rearView?'rear':'su7'),angle=motion?(rearView?wheel:-wheel):0;
+ if(!s.rim&&!angle)return;
+ const u=w/1000,scale=s.rim===2?20/19:1;
+ for(const dim of rims[+rearView]){
+  const [px,py,a,b,r]=dim;
+  g.save();g.translate(x+px*u,y+py*u);g.rotate(r);
+  wheelFace(g,src,dim,0,0,(a+.7)*u*scale,(b+.6)*u*scale,angle,s.rim);
+  g.restore()
  }
 }
 // Lock the distribution to branches and to the woven light trails so every point keeps
@@ -441,6 +451,45 @@ const pine=(()=>{
   g.restore()
  }
 })();
+
+function nightLights(g,b,amount){
+ const {x,y,w,h}=b,age=t-dome.lampStart,breath=.5+.5*cos(t*2.08),heat=.36+.37*breath+.2*pulse;
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=amount;
+ const fade=1-dome.carLight;
+ if(fade>.003){
+  glow(g,x+w*.5,y+h*.45,w*.64,'#acdfff',fade*.63,h*.081);
+  for(let j=0;j<46;j++){
+   let p=verts[500+j];star(g,x+p.w*w,y+h*(.46+.74*(p.q-.5)),w*(.009+.022*p.u),j%3?'#86eaff':'#fff4ca',fade*p.v)
+  }
+ }
+ if(rearView){
+  const k=ramp(age,0,.79);
+  g.translate(x,y);g.scale(w/1000,h/416);
+  glow(g,261,189,230,'#fa1830',heat*.44,21);
+  g.beginPath();g.moveTo(124,166);g.bezierCurveTo(79,166,33,191,89,192);g.bezierCurveTo(210,194,371,194,455,190);g.bezierCurveTo(578,185,407,164,377,164);
+  g.lineCap='round';g.setLineDash([547*k,610]);g.lineWidth=6;g.strokeStyle=color('#f7132b',heat*.69);g.stroke();
+  g.lineWidth=2.1;g.strokeStyle=color('#ff9090',heat*.55);g.stroke();
+  g.setLineDash([]);
+  for(let i=0;i<3;i++){
+   const a=(t*.197+i*.33)%1;glow(g,64+405*a,192,30,'#ff6363',heat*.77*sin(a*Math.PI),5)
+  }
+  glow(g,247,415,206,'#ff1234',.36*heat,19);glow(g,252,413,152,'#ff323b',.62*heat,2.3)
+ }else{
+  for(let u of [.056,.314]){
+   glow(g,x+w*u,y+.614*h,.09*w,'#80c8ff',heat*.64,h*.062);
+   glow(g,x+w*u,y+.614*h,.123*w,'#c4efff',heat*.66,1.1+breath);
+   if(u>.1)flare(g,x+w*u,y+.612*h,w*.023*breath,'#eeeaff',.87*heat,.2)
+  }
+ }
+ const a=(t*.184)%1;
+ g.restore();
+ if(a<.78){
+  const q=a/.78;g.save();g.globalCompositeOperation='lighter';
+  let xx=x+w*(.15+.75*q),yy=y+h*(rearView?.37-.12*q:.44-.052*q);
+  glow(g,xx,yy,.092*w,'#ccfaff',.44*amount*sin(Math.PI*q),.024*h);
+  flare(g,xx,yy,w*.018,'#e3faff',.78*sin(Math.PI*q),.06);g.restore()
+ }
+}
 
 // A static vertex buffer lets the GPU move and relight all branches in one draw.
 // Software-only WebViews keep the small tiled renderer. A lost GPU never stops the story.

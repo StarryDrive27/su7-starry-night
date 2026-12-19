@@ -120,10 +120,48 @@ function driveShot(){
  let y=car.y+car.h*.964+(z-1)*H*.139-h*.965+sin(t*8)*power*.35;
  return {x,y,w,h}
 }
+// Sample the two body silhouettes once. Stars follow the same paths back into the paint.
+const dustMap=[];
+function dustFor(img,key=+rearView){
+ if(dustMap[key])return dustMap[key];
+ let w=420,h=170,g=surface(w,h).getContext('2d',{willReadFrequently:true}),all=[],rand=seed(101);
+ g.drawImage(img,0,0,w,h);let data=g.getImageData(0,0,w,h).data;
+ for(let j=0;j<17500;j++){
+  let a=rand(),b=rand(),p=(Math.floor(b*h)*w+Math.floor(a*w))*4;
+  if(data[p+3]<137)continue;
+  let light=(data[p]+data[p+1]+data[p+2])/765;
+  all.push([a,b,light]);
+ }
+ return dustMap[key]=all
+}
+function formingCar(img,x,y,w,h,f){
+ let data=dustFor(img),n=film.at,vanish=n>10,near=rearView?.608:.45;
+ let m=film.reverse?1:-1,base=y+h*.93;
+ c.save();c.globalCompositeOperation='lighter';
+ let amt=vanish?1-f:f,lim=min(data.length,[6050,4010,3000,2290,1940][level]);
+ if(!vanish){
+  let x0=x+(rearView?.73:.23)*w;
+  for(let j=0;j<3;j++)ellipse(c,x0,base,w*(.23+amt*.59+j*.034),h*(.06+amt*.17+j*.011),color(pal[1],.39*sin(amt*Math.PI)),1.07);
+  glow(c,x0,base,w*.72,pal[1],.79*sin(amt*Math.PI),h*.041);
+ }
+ for(let i=0;i<lim;i++){
+  let [u,v,l]=data[i],p=verts[i];
+  let z=1-smooth((f-p.w*.22-(rearView?1-u:u)*.22)/.54);
+  let a=p.a+z*4.6+t*.8,dx=x+u*w,dy=y+v*h;
+  let goalX=vanish?x+w*(near+(.07+.29*p.q)*cos(a)):cx+(p.u-.5)*R*.63;
+  let goalY=vanish?y+h*(.77+(.2+.6*p.q)*sin(a)):baseY+sin(a)*R*.044;
+  dx=lerp(dx,goalX,z)+w*z*(1-z)*cos(a)*.53*m;
+  dy=lerp(dy,goalY,z)-h*(1-z)*z*(1.1+2.1*p.v);
+  let opacity=clamp(f*5.8)*clamp((1-f)*3.25)*(.38+.6*l+.2*p.q);
+  add(dx,dy,(1.3+2.8*l+p.q**5*4.4)*clamp(w/550,.65,1.66),p.w<.22?'#f8feff':p.q<.58?pal[1]:pal[2],opacity)
+ }
+ points.flush();c.restore()
+}
+function bodyLamp(b){return [b.x+b.w*(rearView?.235:.316),b.y+b.h*(rearView?.442:.605)]}
 function sweepRoad(){
  let n=film.at;if(!film.on||n<1.46||n>2.98)return;
  let u=ramp(n,1.46,2.54),a=ramp(n,1.46,1.72)*(1-ramp(n,2.54,2.98)),b=rideBox();
- let [x,y]=coupe.lamp(b);
+ let [x,y]=bodyLamp(b);
  let angle=(5.24+.92)*TAU+yaw+spin;
  let bx=s.mode?cx-R*.51:cx+R*cos(angle)*.379,by=s.mode?cy-R*.05:baseY+R*sin(angle)*.071;
  c.save();c.globalCompositeOperation='lighter';
@@ -192,8 +230,8 @@ function fallingStarlight(n){
 }
 function lensMenu(){
  let sel=lens.free?-1:lens.focus;
- panel('镜头','<div class="pair" style="margin:0 0 1.1em">'+btn('end',s.mode?'新年终景':'点亮圣诞树','spark','','solid')+btn('jump','从头播放','reset',0)+'</div>'+(s.mode?'<div class="pair">'+btn('bell','跨年倒计时','burst')+btn('show','祝福烟花秀','spark')+'</div>':'')+'<div class="pair">'+btn('orbitHome','环视归位','reset')+btn('orbitTour','环视一周','spark')+'</div><div class="pair">'+btn('carTurn','车身转一周','reset')+btn('restoreZoom','恢复原始大小','full')+'</div>'+label('选择视角')+'<div class="lensgrid opts">'+['开场运镜','锁定全景','车身特写',s.mode&&s.clock&&Date.now()<endYear?'时钟特写':s.mode?'年份特写':'树顶特写'].map((k,i)=>btn('lenspick',k,['film','full','pin','spark'][i],i,sel===i?'sel':'')).join('')+'</div>'+
- label('从这里开始播放')+'<div class="pair">'+btn('jump','湖面星潮','reset',10.1)+btn('jump','银河落雪','spark',39.07)+'</div><div class="pair">'+btn('jump',s.mode?'穿过星河':'飞向树顶','spark',35.25)+btn('jump','湖畔追光','film',58.15)+'</div><p>拖动车身可单独转车，拖动背景可环视 360°。双指或滚轮缩放。动画只播一次，选「从头播放」可重看。轻触空白处唤回菜单。</p>')
+ panel('镜头','<div class="pair" style="margin:0 0 1.1em">'+btn('end',s.mode?'新年终景':'点亮圣诞树','spark','','solid')+btn('jump','从头播放','reset',0)+'</div>'+(s.mode?'<div class="pair">'+btn('bell','跨年倒计时','burst')+btn('show','祝福烟花秀','spark')+'</div>':'')+'<div class="pair">'+btn('orbitHome','环视归位','reset')+btn('orbitTour','环视一周','spark')+'</div><div class="pair">'+btn('modecar',rearView?'切至车头':'切至车尾','reset')+btn('restoreZoom','恢复原始大小','full')+'</div>'+label('选择视角')+'<div class="lensgrid opts">'+['开场运镜','锁定全景','车身特写',s.mode&&s.clock&&Date.now()<endYear?'时钟特写':s.mode?'年份特写':'树顶特写'].map((k,i)=>btn('lenspick',k,['film','full','pin','spark'][i],i,sel===i?'sel':'')).join('')+'</div>'+
+ label('从这里开始播放')+'<div class="pair">'+btn('jump','湖面星潮','reset',10.1)+btn('jump','银河落雪','spark',39.07)+'</div><div class="pair">'+btn('jump',s.mode?'穿过星河':'飞向树顶','spark',35.25)+btn('jump','湖畔追光','film',58.15)+'</div><p>轻点或横滑车身可切换前后视角，拖动背景可环视 360°。双指或滚轮缩放。动画只播一次，选「从头播放」可重看。轻触空白处唤回菜单。</p>')
 }
 function pickLens(i,offset=null){
  screenLens.reset();
@@ -262,7 +300,7 @@ function letterInk(n){
 function ignition(){
  if(!film.on)return;
  let n=film.at;if(n>=2.65)return;
- let b=rideBox(),[headX,headY]=coupe.lamp(b);
+ let b=rideBox(),[headX,headY]=bodyLamp(b);
  let fade=1-ramp(n,.28,1.91);
  c.save();
  if(film.take===0){c.globalCompositeOperation='source-over';c.fillStyle=color('#010413',fade*.94);c.fillRect(0,0,W,H)}
@@ -276,7 +314,7 @@ function ignition(){
  }
  let light=ramp(n,.82,1.21)*(1-ramp(n,1.82,2.63));
  if(light>0){
-  let hue=s.rear?'#ff5578':'#b5ecff';
+  let hue=rearView?'#ff5578':'#b5ecff';
   for(let xx of [headX]){
    glow(c,xx,headY,b.w*.254,hue,light,.021*b.h);star(c,xx,headY,b.w*.083,hue,light);flare(c,xx,headY,b.w*.055,'#ddf9ff',.84*light,.08)
   }
@@ -312,7 +350,7 @@ function secretSignal(){
 function shoreDraw(n){
  const f=ramp(n,9.93,12.67);if(!f||!drivingBox)return;
  const b=drivingBox,hue=rearView?'#ff9861':'#c2efff';
- const [x,y]=bookend(...coupe.lamp(b));
+ const [x,y]=bookend(...bodyLamp(b));
  const wave=ramp(n,10.47,12.5),light=sin(Math.PI*f);
  glow(c,x,y,W*.31,hue,.49*light,H*.011);
  const tau=.46+t*.1;

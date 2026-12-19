@@ -14,7 +14,7 @@ function freezeEnd(){
 let warmingPlate=false;
 function finalClock(age,run,paint,show){
  stage.classList.toggle('future',!!s.mode);
- let canShow=run&&!s.mode&&!s.movie&&s.scene===0&&s.weather!==2;
+ let canShow=run&&!s.mode&&!s.movie&&s.scene===0;
  let lock=hold.locked&&fx<0&&!show&&!lens.free&&lens.focus===0;
  let rest=age-((film.route||0)===0?17.78:20.64),dt=clamp(t-hold.last,0,.14);hold.last=t;
  let n=age;
@@ -39,6 +39,7 @@ function finalClock(age,run,paint,show){
  // The old frame stays on the first canvas while the foreground particles carry the cut.
  let q=ready&&(lock||canShow&&rest>=0)?1:0;
  if(hold.open!==q){hold.screen.style.opacity=String(q);hold.open=q}
+ nightTabs();
  const action=s.mode?(q?'返回时钟':Date.now()<endYear?'跨年倒计时':'新年烟花'):'烟花秀';
  if($('show').textContent!==action)$('show').innerHTML=icon(q&&s.mode?'reset':'burst')+action;
  return [film.route||0,min(n,takeLength)]
@@ -89,8 +90,28 @@ function buildPlate(){
 }
 function finalCar(g){
  if(!s.visibleCar)return;
- const b=hold.box;b.h=b.w*.4;b.y=(phone?.819:.879)*H-b.h;
- coupe.draw(g,b,ramp(hold.age,2.55,5.65))
+ hold.box.h=hold.box.w*(rearView?.416:.4);hold.box.y=(phone?.819:.879)*H-hold.box.h;
+ g.globalCompositeOperation='source-over';
+ let img=picture(rearView?'rear':'su7');if(!img.drawable)return;
+ let {x,y,w,h}=hold.box,edge=y+.953*h,src=paintedCar(img);
+ const cacheKey=[s.paint,s.rim,rearView,w,h,hold.d,s.rim===2&&picture("petal").drawable].join(),before=g;
+ if(hold.vehicleKey!==cacheKey){
+ hold.vehicleKey=cacheKey;
+ const scale=hold.d;
+ hold.vehicle=surface(w*scale*1.52,h*scale*2.02);
+ g=hold.vehicle.getContext('2d');g.scale(scale,scale);g.translate(w*.26-x,h*.08-y);
+ glow(g,x+.49*w,edge,w*.61,'#01041b',1,h*.243);
+ g.save();g.translate(x,edge+(edge-y)*.81);g.scale(1,-.81);g.globalAlpha=.31;g.drawImage(src,0,0,w,h);rollWheels(g,0,0,w,h,false);g.restore();
+ g.drawImage(src,x,y,w,h);rollWheels(g,x,y,w,h,false);
+ g.globalCompositeOperation='lighter';
+ if(!rearView){for(let a of [.059,.318]){
+  let xx=x+a*w,yy=y+h*.61;
+  star(g,xx,yy,.054*w,'#a5deff',.96);glow(g,xx,yy,w*.132,'#9ecbff',.66,h*.011);glow(g,xx,edge,.162*w,'#9ccaff',.3,h*.073)
+ }}else{glow(g,x+w*.24,y+h*.446,w*.27,'#fe1437',.61,h*.069);glow(g,x+w*.21,edge,.184*w,'#f22236',.48,h*.062)}
+ }
+ const reveal=ramp(hold.age,2.55,5.65);before.globalAlpha=dome.carLight*reveal;
+ before.drawImage(hold.vehicle,x-w*.26,y-h*.08,w*1.52,h*2.02);before.globalAlpha=1;
+ if(reveal>.06)nightLights(before,hold.box,reveal)
 }
 function lastLandscape(g){
  panorama(g,hold.plate,true);snowParallax(g);

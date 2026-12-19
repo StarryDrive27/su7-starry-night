@@ -122,3 +122,30 @@ footer{bottom:max(var(--edgeY),env(safe-area-inset-bottom));min-height:3.9em}.pl
 .begin{top:80.5%;display:flex;align-items:center;gap:.75em;letter-spacing:.21em;font:400 clamp(13px,1.86vh,22px)/1.2 sans-serif;color:#f0f5ff;white-space:nowrap;text-shadow:0 1px 7px #000}
 .begin svg{width:1.05em;height:1.05em;color:#ffe4ab}
 @media(orientation:portrait){.wordmark{top:51%}.subline{top:58%}.begin{top:75%}#magnifier{right:10px;top:46%}#magnifier button{min-width:34px;min-height:34px;width:34px;height:34px}}
+
+/* Keep the three night entries in the original switcher. */
+.switcher button{white-space:nowrap;padding-inline:1.05em}
+@media(max-width:1240px){
+ .switcher{left:46%}.switcher button{padding-inline:.76em}
+}
+@media(max-width:1090px){
+ .switcher{left:42%}.switcher button{padding-inline:.67em}
+ .switcher button svg{display:none}
+}
+@media(max-width:960px){
+ .brand{font-size:0}.brand img{width:34px}
+ .switcher{left:37%}.switcher button{padding-inline:.8em}
+}
+@media(max-width:760px){
+ .switcher{position:relative;transform:none;left:auto}
+ .switcher button{padding-inline:.65em;letter-spacing:.045em}
+}
+@media(max-width:610px){
+ .brand{display:none}.switcher button{padding-inline:.55em}
+}
+@media(max-width:490px){
+ .switcher button{font-size:clamp(12px,3.3vw,14px);height:2.85em;padding-inline:.62em}
+}
+@media(max-width:385px){
+ .switcher button{padding-inline:.36em}#writeWish{padding:0 .28em;font-size:12px}
+}

@@ -8,12 +8,24 @@ $('panelTitle').textContent=title;$('inside').innerHTML=html;$('panel').classLis
 $('inside').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd,b.dataset.v));}
 listen('curtain',e=>{if(e.target===$('curtain'))closePanel()});listen('close',closePanel);
 function locationUI(){$('place').innerHTML=icon('pin')+scenes[s.scene];$('dots').innerHTML=scenes.map((x,i)=>'<i class="'+(i===s.scene?'sel':'')+'"></i>').join('')}
+function nightTabs(){
+ const gala=!!s.mode&&clockShow.kind==='gala';
+ for(const [id,on] of [['xmas',!s.mode],['new',!!s.mode&&!gala],['gala',gala]]){
+  const b=$(id);if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',on)
+ }
+}
+function playGala(){
+ if(!s.mode)switchMode(1);
+ if(Math.abs(endYear-Date.now())<15000&&s.clock&&!yearFired){countToNewYear();if(clockShow.kind==='live')return}
+ if(clockShow.kind==='live'&&hold.age<23)return;
+ launchBell('gala',true);nightTabs()
+}
 function titles(){
 $('show').innerHTML=icon('burst')+(s.mode?'跨年倒计时':'烟花秀');
 canvas.setAttribute('aria-label',(s.visibleCar?(paints.find(a=>a[1]===s.paint)?.[0]||'自选车色')+' SU7 与':'')+(s.mode?'跨年倒计时与金色 2027':'星光圣诞树')+'。左右拖动环视 360°，双指缩放，轻触天空放烟花。');
-$('heading').textContent=s.custom[s.mode]||(s.mode?'Happy New Year':'Merry Christmas');$('wish').textContent=s.wish[s.mode]+(s.names[s.mode]?'  ·  '+s.names[s.mode]:'');$('xmas').setAttribute('aria-pressed',!s.mode);$('new').setAttribute('aria-pressed',!!s.mode);
+$('heading').textContent=s.custom[s.mode]||(s.mode?'Happy New Year':'Merry Christmas');$('wish').textContent=s.wish[s.mode]+(s.names[s.mode]?'  ·  '+s.names[s.mode]:'');nightTabs();
 $('heading').classList.toggle('cn',/[一-鿿]/u.test($('heading').textContent));fitTitle()}
-function changeEffect(id,auto=false){releaseEnd();if(fx===id&&id!==-1)id=-1;if(id>=0){lens.free=false;lens.focus=0}fx=id;fxAuto=auto;fxStart=t;showStart=-40;burst=1;zoomAim=1;orbitReset();
+function changeEffect(id,auto=false){releaseEnd();if(fx===id&&id!==-1)id=-1;if(id>=0){lens.free=false;lens.focus=0}fx=id;freezeAge=0;fxAuto=auto;fxStart=t;showStart=-40;burst=1;zoomAim=1;orbitReset();
 $('leave').classList.toggle('active',id>=0);$('effects').innerHTML=icon('spark')+(id>=0?'特效中':'特效');if(id===-1)start=t-.95;if(!auto&&id>=0)toast(fxNames[id],1250)}
 function fireShow(){lens.focus=0;lens.free=false;closePanel();changeEffect(-1);menuShow(false);showStart=wall;launch=wall;shells.length=0;zoomAim=1;$('leave').classList.add('active');if(music.paused)startSound()}
 function goScene(i,manual=true){releaseEnd();s.scene=(i+scenes.length)%scenes.length;swapped=t;driveFrom=t;burst=1;stale=true;locationUI();if(manual){s.movie=false;reprise(0);closePanel()}save()}
@@ -32,7 +44,7 @@ function toggle(id,name,on){return '<button class="row" data-cmd="'+id+'" aria-p
 function options(cmd,items,v){return '<div class="opts">'+items.map((x,i)=>btn(cmd,x,'',i,i===v?'sel':'')).join('')+'</div>'}
 const label=str=>'<div class="label">'+str+'</div>';
 function placeMenu(){panel('切换场景','<div class="tiles">'+scenes.map((k,i)=>'<button data-cmd="scene" data-v="'+i+'" aria-pressed="'+(i===s.scene)+'"><img src="img/'+i+'.webp" alt=""><span>'+k+'</span></button>').join('')+'</div><div class="pair">'+btn('modecar',s.rear?'切至车头':'切至车尾','reset')+btn('movie',s.movie?'停止巡游':'音乐巡游','film','','solid')+'</div>',true)}
-listen('xmas',()=>switchMode(0));listen('new',()=>switchMode(1));listen('back',()=>goScene(s.scene-1));listen('forward',()=>goScene(s.scene+1));listen('places',placeMenu);
+listen('xmas',()=>switchMode(0));listen('new',()=>s.mode&&clockShow.kind==='gala'?returnToClock():switchMode(1));listen('gala',playGala);listen('back',()=>goScene(s.scene-1));listen('forward',()=>goScene(s.scene+1));listen('places',placeMenu);
 const playingList=()=>bonusOrder.includes(s.track)?bonusOrder:order;
 function stepSong(n){
  const queue=playingList(),at=queue.indexOf(s.track);
@@ -64,6 +76,7 @@ music.onended=()=>{if(s.loop!==3)nextInList();else updateSong()};
 listen('play',toggleSound);listen('next',()=>stepSong(1));listen('prev',()=>stepSong(-1));listen('leave',()=>changeEffect(-1));listen('show',()=>s.mode?(hold.open?returnToClock():enterCountdown()):fireShow());
 const through={mode:0,from:0};
 let hasStarted=false;
+if(!incoming&&nightEntry==='fireworks'){s.mode=1;s.track=3}
 function boot(){
 titles();locationUI();resize();pickSong(s.track,false);if(document.fonts)document.fonts.ready.then(()=>fitTitle());window.addEventListener('resize',resize);window.addEventListener('hashchange',()=>location.reload())}
 boot();
@@ -78,11 +91,13 @@ order.map(i=>{const [title,artist,key,img]=tracks[i];return '<button class="row 
 $('vol').oninput=e=>{vol(e.target.value);};$('seek').oninput=e=>{if(music.readyState>0){music.currentTime=+e.target.value;$('elapsed').textContent=fmt(+e.target.value)}else music.preload='metadata'};listen('musicstate',toggleSound)
 }
 function credits(){panel('音乐与致谢','<p>《Seventh Star》《Afterglow》《Comet Run》和《Zero Hour》为本站原创。《Deck the Halls》《We Wish You a Merry Christmas》《Auld Lang Syne》为本站制作的传统曲目器乐版。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
-['https://www.scottbuckley.com.au/library/electric-dreams/','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100889','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500080','https://www.scottbuckley.com.au/library/starfire/'].map((url,i)=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+tracks[i][0]+'</a> by '+tracks[i][1]+'<br><small>CC BY 4.0 · '+([0,3].includes(i)?'www.scottbuckley.com.au':'incompetech.com')+'</small></p>').join('')+'<div class="sep"></div><p>灵感来自 <a href="https://zwxll.github.io/galaxy-christmas-tree/" target="_blank" rel="noopener">zwxll 的星河粒子圣诞树</a>。本页独立设计和实现，为非官方车主创作。车辆及场景为艺术化示意。</p><p>字体 <a href="type/script-licence.txt">Great Vibes</a>、<a href="type/jost-OFL.txt">Jost</a>　<a href="qr-license.txt">QR Code</a>　<a href="gesture/hand-license.txt">MediaPipe</a></p><div class="pair">'+btn('music','返回歌单')+'</div>')}
+['https://www.scottbuckley.com.au/library/electric-dreams/','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100889','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500080','https://www.scottbuckley.com.au/library/starfire/'].map((url,i)=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+tracks[i][0]+'</a> by '+tracks[i][1]+'<br><small>CC BY 4.0 · '+([0,3].includes(i)?'www.scottbuckley.com.au':'incompetech.com')+'</small></p>').join('')+'<div class="sep"></div><p>20 英寸花瓣低风阻轮面取自小米汽车发布图（<a href="https://sports.sohu.com/a/844083322_121850794" target="_blank" rel="noopener">转载来源</a>），仅作外观展示。</p><p>灵感来自 <a href="https://zwxll.github.io/galaxy-christmas-tree/" target="_blank" rel="noopener">zwxll 的星河粒子圣诞树</a>。本页独立设计和实现，为非官方车主创作。车辆及场景为艺术化示意。</p><p>字体 <a href="type/script-licence.txt">Great Vibes</a>、<a href="type/jost-OFL.txt">Jost</a>　<a href="qr-license.txt">QR Code</a>　<a href="gesture/hand-license.txt">MediaPipe</a></p><div class="pair">'+btn('music','返回歌单')+'</div>')}
 function colors(){return '<div class="colors">'+themes.map(([title,a,b],i)=>'<button data-cmd="palette" data-v="'+i+'" class="'+(i===(s.mode?s.yearTheme:s.theme)?'sel':'')+'"><i style="background:linear-gradient(135deg,'+a+','+b+');box-shadow:0 0 14px '+a+'45"></i>'+title+'</button>').join('')+'</div>'}
 function effects(){
-panel('星光特效','<div class="pair" style="margin:0 0 1em">'+btn('lensMenu','镜头与缩放','film')+btn('jump','银河落雪','spark',39.07,'solid')+'</div>'+label('粒子光色')+colors()+label('粒子形态')+'<div class="tiles">'+fxNames.map((title,i)=>'<button data-cmd="effect" data-v="'+i+'" aria-pressed="'+(fx===i)+'"><canvas width="316" height="175" id="thumb'+i+'"></canvas><span>'+title+'</span></button>').join('')+'</div><div class="pair">'+btn('reset','恢复主画面','reset')+btn('movie',s.movie?'停止巡游':'音乐巡游','film','','solid')+'</div><p>轻点夜空绽放烟花，拖动旋转，双指缩放。拖动车身单独旋转，轻点切换前后视角。</p>',true);
+panel('星光特效','<div class="pair" style="margin:0 0 1em">'+btn('lensMenu','镜头与缩放','film')+btn('jump','银河落雪','spark',39.07,'solid')+'</div>'+label('天气')+options('weather',['晴夜','飘雪','夜雨'],s.weather)+label('粒子光色')+colors()+label('粒子形态')+'<div class="tiles">'+fxNames.map((title,i)=>'<button data-cmd="effect" data-v="'+i+'" aria-pressed="'+(fx===i)+'"><canvas width="316" height="175" id="thumb'+i+'"></canvas><span>'+title+'</span></button>').join('')+'</div><div class="pair">'+btn('reset','恢复主画面','reset')+btn('movie',s.movie?'停止巡游':'音乐巡游','film','','solid')+'</div><p>轻点夜空绽放烟花，拖动旋转，双指缩放。轻点或横滑车身切换前后视角。</p>',true);
 fxNames.forEach((_,i)=>{let g=$('thumb'+i).getContext('2d');g.globalCompositeOperation='lighter';glow(g,158,82,140,pal[4],.62,92);let rand=seed(340);
+if(i===4){lampLine(g,{x:24,y:49,w:268},1,1.1);return}
+if(i===5&&crystalSheet){g.drawImage(crystalSheet,100,12,116,116);return}
 for(let j=0;j<1000;j++){let [x,y,z]=morph(verts[j],j,i);if(i===6){x=rand()*1.8-.9;y=sin(6*x)*.092+rand()**3*.25-.04}if(i===5){let b=j%6*TAU/6;let d=rand()*.32;x=cos(b)*d+rand()*.045;y=sin(b)*d+rand()*.045}
 if(i===3){x*=.61;y*=.51}g.fillStyle=color(j%6?pal[1]:pal[3],rand()*.85);g.fillRect(153+159*x,65+133*y,1.9,1.9)}
 for(let j=0;j<18;j++)star(g,rand()*314,rand()*120,rand()*9,pal[3],.65);
@@ -103,7 +118,7 @@ function wishes(){let str=(name,id,val,n,ph='')=>'<label class="label" for="'+id
  for(const el of [head,wish,line])el.oninput=showDraft;
  showDraft();head.focus();head.select()
 }
-function help(){panel('操作指南','<p>轻点左下角歌名打开歌单，进入「第七颗星」选择彩蛋。也可以长按车身打开这个菜单。可在「镜头」里选「点亮圣诞树」，欣赏金鸡湖的节日夜景。点屏幕下方的地名，切换九个场景。音乐巡游会自动换景和编排特效。</p><p>单指左右拖动可环视 360°，上下拖动可改变视角，双指或滚轮缩放，拖动车身能单独旋转，轻点看另一面。点「改祝福」或画面标题，输入你自己的文字，轻触夜空依次绽放牡丹、心形、双环、冰花、垂柳、星环和五角星烟花。进入全屏或停留片刻后，菜单会自动隐藏。轻触空白处唤回菜单。</p><p>跨年夜按北京时间迎接 2027。点「返回时钟」回到湖畔。轻点「跨年倒计时」查看北京时间倒计时，镜头里的「祝福烟花秀」可展示自定义文字。照片仅保存在本机，点照片可放大或放回。</p><p>电脑快捷键　空格暂停旋转，M 播放音乐，N 切歌，X 星河，F 全屏，H 沉浸，R 重播，Esc 返回。</p><div class="pair">'+btn('settings','返回设置')+'</div>')}
+function help(){panel('操作指南','<p>轻点左下角歌名打开歌单，进入「第七颗星」选择彩蛋。也可以长按车身打开这个菜单。可在「镜头」里选「点亮圣诞树」，欣赏金鸡湖的节日夜景。点屏幕下方的地名，切换九个场景。音乐巡游会自动换景和编排特效。</p><p>单指左右拖动可环视 360°，上下拖动可改变视角，双指或滚轮缩放，轻点或横滑车身切换前后视角。点「改祝福」或画面标题，输入你自己的文字，轻触夜空依次绽放牡丹、心形、双环、冰花、垂柳、星环和五角星烟花。进入全屏或停留片刻后，菜单会自动隐藏。轻触空白处唤回菜单。</p><p>「跨年烟花」可随时从头观看烟花秀。「跨年夜」按北京时间迎接 2027。点「返回时钟」回到湖畔。轻点「跨年倒计时」查看北京时间倒计时，镜头里的「祝福烟花秀」可展示自定义文字。照片仅保存在本机，点照片可放大或放回。</p><p>电脑快捷键　空格暂停旋转，M 播放音乐，N 切歌，X 星河，F 全屏，H 沉浸，R 重播，Esc 返回。</p><div class="pair">'+btn('settings','返回设置')+'</div>')}
 function setWish(){s.wish[s.mode]=$('editWish').value.trim();s.custom[s.mode]=$('editHead').value.trim();s.fire[s.mode]=$('editFire').value.trim()||(s.mode?'2027':'圣诞快乐');s.names[s.mode]=$('editName').value.trim();if(s.mode)s.welcome=$('editWelcome').value.trim()||'欢迎来到';titles();save();closePanel()}
 let idleMenu=0;
 function menuShow(show=true){
@@ -124,11 +139,6 @@ document.addEventListener('fullscreenchange',()=>{menuShow(!document.fullscreenE
 function command(k,v){let i=+v;switch(k){
 case 'ep':spinExtra(i);break;
 case 'seventh':hiddenMenu();break;
-case 'carTurn':
- closePanel();
- if(s.mode&&hold.open)returnToClock();
- if(fx===4)changeEffect(-1);
- s.visibleCar=true;coupe.tour();menuShow(false);break;
 case 'restoreZoom':screenLens.reset();closePanel();break;
 case 'orbitHome':orbitReset();closePanel();break;
 case 'orbitTour':closePanel();menuShow(false);if(!hold.open&&film.on&&!s.mode){lens.focus=1;film.on=false}dome.tour={start:wall,yaw};dome.velocity=0;dome.manual=wall+10;break;
@@ -142,13 +152,18 @@ case 'color':s.paint=paints[i][1];s.visibleCar=true;flash=t;save();paintMenu();b
 case 'paint':paintMenu();break;
 case 'paintEnd':closePanel();break;
 case 'scene':goScene(i);break;
-case 'modecar':s.rear=!s.rear;s.visibleCar=true;flash=t;driveFrom=t;closePanel();break;
+case 'modecar':if(s.mode&&hold.open)returnToClock();if(fx===4)changeEffect(-1);s.rear=!s.rear;s.visibleCar=true;flash=t;driveFrom=t;closePanel();break;
 case 'effect':s.movie=false;closePanel();changeEffect(i);break;
 case 'movie':s.movie=!s.movie;lens.free=false;lens.focus=0;closePanel();changeEffect(-1);if(s.movie){lastShot=wall;if(music.paused)startSound();toast('音乐巡游已开启，场景将随音乐切换')}else toast('已停止巡游');break;
 case 'bell':enterCountdown();break;
 case 'palette':s[s.mode?'yearTheme':'theme']=i;pal=themes[i];stale=true;burst=1;save();effects();break;
 case 'quality':dome.small=false;dome.load=1;s.quality=i;level=i===0?4:i===2?0:2;slow=0;resize();settings();break;
-case 'weather':case 'loop':s[k]=i;k==='loop'?playlist():settings();break;
+case 'weather':
+ s.weather=i;hold.snowfall=false;
+ if($('panelTitle').textContent==='星光特效'){closePanel();menuShow(false)}
+ else settings();
+ break;
+case 'loop':s.loop=i;playlist();break;
 case 'pick':if(i===s.track)toggleSound();else pickSong(i);closePanel();break;
 case 'music':playlist();break;
 case 'credits':credits();break;
@@ -232,7 +247,7 @@ canvas.onpointerdown=e=>{
  }else{grabCar=false;wasPinch=true;clearTimeout(holdCar)}
  dome.velocity=0;dome.tour=null;dome.manual=wall;dome.last=performance.now();canvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===1){dragDist=0;startX=e.clientX;startY=e.clientY}else{dist0=gap();dragDist=99}};
 canvas.onpointermove=e=>{let p=touches.get(e.pointerId);if(!p)return;let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;dragDist+=abs(dx)+abs(dy);
-if(dragDist>8)clearTimeout(holdCar);if(touches.size>1){let d=gap(),[u,v]=Array.from(touches.values());zoomBy(d/max(1,dist0),(u.x+v.x)/2,(u.y+v.y)/2,dx/2,dy/2);dist0=d}else if(dragDist>4){if(grabCar)coupe.drag(dx);else if(screenLens.active)zoomBy(1,p.x,p.y,dx,dy);else if(!wasPinch)orbitDrag(dx,dy)}};
+if(dragDist>8)clearTimeout(holdCar);if(touches.size>1){let d=gap(),[u,v]=Array.from(touches.values());zoomBy(d/max(1,dist0),(u.x+v.x)/2,(u.y+v.y)/2,dx/2,dy/2);dist0=d}else if(dragDist>4){if(grabCar){if(abs(e.clientX-startX)>max(28,min(80,W*.067))){s.rear=!s.rear;driveFrom=flash=t;save();grabCar=false;wasPinch=true}}else if(screenLens.active)zoomBy(1,p.x,p.y,dx,dy);else if(!wasPinch)orbitDrag(dx,dy)}};
 canvas.onpointercancel=e=>touches.delete(e.pointerId);
 canvas.onpointerup=e=>{clearTimeout(holdCar);if(performance.now()-dome.last>70)dome.velocity=0;touches.delete(e.pointerId);if(wasPinch||dragDist>8||secretFromHold)return;let [x,y]=worldHit(e.clientX,e.clientY);
 if(topTap(x,y)){hiddenMenu();return}if(stage.classList.contains('off')){menuShow();if(y<H*.59&&wall-showStart>18)rocket(x,y,0,1.38);return}
@@ -271,7 +286,7 @@ listen('stopCam',stopCamera);window.addEventListener('pagehide',stopCamera)
 function paintMenu(){
 titles();
 let selected=paints.findIndex(a=>a[1]===s.paint);
-panel('车漆与轮毂','<div class="carColors colors">'+paints.map(([title,b],i)=>'<button data-cmd="color" data-v="'+i+'" class="'+(i===selected?'sel':'')+'" aria-pressed="'+(i===selected)+'"><i style="--clr:'+(b||'#b8b9b8')+'"></i>'+title+'</button>').join('')+'</div><label class="row customPaint">自定义车漆<input type="color" id="pickColor" aria-label="自定义车身颜色" value="'+(s.paint||'#b8b9b8')+'"></label>'+label('轮毂')+'<div class="pair wheels">'+[0,1,2].map(j=>btn('rim','<canvas width="110" height="110" id="rim'+j+'"></canvas>'+['19″ 黑银低风阻','银色双辐','花瓣轮毂'][j],'',j,s.rim===j?'solid':'soft')).join('')+'</div><div class="pair">'+btn('color','恢复雅灰','reset',0)+btn('paintEnd','完成','','','solid')+'</div>');
+panel('车漆与轮毂','<div class="carColors colors">'+paints.map(([title,b],i)=>'<button data-cmd="color" data-v="'+i+'" class="'+(i===selected?'sel':'')+'" aria-pressed="'+(i===selected)+'"><i style="--clr:'+(b||'#b8b9b8')+'"></i>'+title+'</button>').join('')+'</div><label class="row customPaint">自定义车漆<input type="color" id="pickColor" aria-label="自定义车身颜色" value="'+(s.paint||'#b8b9b8')+'"></label>'+label('轮毂')+'<div class="pair wheels">'+[0,1,2].map(j=>btn('rim','<canvas width="110" height="110" id="rim'+j+'"></canvas>'+['19″ 黑银低风阻','银色双辐','20″ 花瓣低风阻'][j],'',j,s.rim===j?'solid':'soft')).join('')+'</div><div class="pair">'+btn('color','恢复雅灰','reset',0)+btn('paintEnd','完成','','','solid')+'</div>');
 $('panel').classList.add('paints');drawRimOptions();
 $('pickColor').oninput=e=>{s.paint=e.target.value;s.visibleCar=true;document.querySelectorAll('.carColors button').forEach(b=>{b.classList.remove('sel');b.setAttribute('aria-pressed','false')});save()}}
 listen('paint',paintMenu);
@@ -341,7 +356,9 @@ function openNight(){
  gate.classList.add('started');gate.disabled=true;stage.inert=false;
  document.body.classList.remove('waiting');
  setTimeout(()=>{gate.remove()},940);
- if(music.error)pickSong(s.track,false);startSound();requestAnimationFrame(render)
+ if(music.error)pickSong(s.track,false);startSound();
+ if(!incoming&&nightEntry==='fireworks')playGala();
+ requestAnimationFrame(render)
 }
 gate.addEventListener('click',openNight);
 document.addEventListener('keydown',e=>{

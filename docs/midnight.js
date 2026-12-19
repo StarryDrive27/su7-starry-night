@@ -281,7 +281,7 @@ function drawMidnight(g){
   if(clockShow.last!==n){clockShow.last=n;bellSound(n)}
   let f=(1-ramp(a,-.25,0))*ramp(a,-10,-9.79),r=min(W*.263,H*.184);
   meridian(g,W*.5,H*(phone?.354:.331),r,(10+a),f,String(n),'',true);
-  let label='跨年倒计时';
+  let label=clockShow.kind==='gala'?'跨年烟花秀':'跨年倒计时';
   g.save();g.fillStyle=color('#ffe8b9',f*.85);g.font='400 '+clamp(r*.121,14,36)+'px Jost,sans-serif';
   g.textAlign='center';g.fillText(label.split('').join('  '),W*.5,H*(phone?.354:.331)-r*1.26);g.restore()
  }else if(a<0){
