@@ -33,15 +33,17 @@ const tracks=[['Electric Dreams','Scott Buckley','drive',7],['Jingle Bells','Kev
 ['Zero Hour','Midnight Drive · 零点焰火','zero',2]];
 const order=[1,4,5,2,0,7,6,3];
 const secretTrack=tracks.push(['Seventh Star','Midnight Drive','seven',0])-1;
-const fxNames=['星河散开','冰晶土星','心跳星球','时空隧道','数字解构','时光凝结','极光降临','无人机秀','回忆星环'];
-const state={mode:0,scene:0,theme:0,yearTheme:5,track:1,rim:0,quality:1,weather:1,rear:false,visibleCar:true,paint:"",moving:true,movie:false,rotate:true,sfx:true,volume:.7,loop:3,edition:5,welcome:'欢迎来到',names:['',''],custom:['',''],wish:['愿你一路星光，岁岁平安','新的一年，驶向更远的星辰'],sign:'',fire:['圣诞快乐','新年快乐'],clock:1};
+const bonusOrder=[secretTrack,tracks.push(['Afterglow','Midnight Drive · 余晖','orbit',7])-1,tracks.push(['Comet Run','Midnight Drive · 彗星','comet',6])-1];
+const fxNames=['星河散开','冰晶土星','心跳星球','时空隧道','数字解构','时光凝结','极光降临','无人机秀','冰晶雪花'];
+const state={mode:0,scene:0,theme:0,yearTheme:5,track:1,rim:0,quality:1,weather:1,rear:false,visibleCar:true,paint:"",moving:true,movie:false,rotate:true,sfx:true,volume:.7,loop:0,edition:6,welcome:'欢迎来到',names:['',''],custom:['',''],wish:['愿你一路星光，岁岁平安','新的一年，驶向更远的星辰'],sign:'',fire:['圣诞快乐','新年快乐'],clock:1};
 const s=state; let incoming=false;
 try{let v=JSON.parse(localStorage.getItem('md9')||'{}');Object.keys(s).forEach(k=>{if(k in v)s[k]=v[k]});
- if(!v.edition){s.loop=3;s.names=[s.sign,s.sign]}}catch{}
+ if(!v.edition)s.names=[s.sign,s.sign];if(!v.edition||v.edition<6){s.loop=0;s.edition=6}}catch{}
 function save(){try{localStorage.setItem('md9',JSON.stringify({...s,track:order.includes(s.track)?s.track:(s.mode?3:1),movie:false}))}catch{}}
 function shareUrl(){let p=new URLSearchParams({v:s.mode,c:s.scene,t:s.mode?s.yearTheme:s.theme,m:order.includes(s.track)?s.track:(s.mode?3:1),r:+s.rear,l:+s.rim,p:s.paint||'',w:s.wish[s.mode],a:s.names[s.mode],g:s.mode?s.welcome:'',f:s.fire[s.mode],h:s.custom[s.mode]});return location.origin+location.pathname+'#'+p}
-function decodeLink(){if(!location.hash.startsWith('#v='))return;let p=new URLSearchParams(location.hash.slice(1));const n=(k,m)=>clamp(Number(p.get(k))|0,0,m);s.mode=n('v',1);s.scene=n('c',8);s[s.mode?'yearTheme':'theme']=n('t',5);s.track=n('m',7);s.rim=n('l',1);s.rear=!!n('r',1);s.paint=/^#[0-9a-f]{6}$/i.test(p.get('p'))?p.get('p'):'';s.names[s.mode]=(p.get('a')||'').slice(0,12);if(s.mode&&p.has('g'))s.welcome=p.get('g').slice(0,8);for(let [k,f,l] of [['w','wish',28],['h','custom',24],['f','fire',12]])if(p.has(k))s[f][s.mode]=p.get(k).slice(0,l);incoming=true}
+function decodeLink(){if(!location.hash.startsWith('#v='))return;let p=new URLSearchParams(location.hash.slice(1));const n=(k,m)=>clamp(Number(p.get(k))|0,0,m);s.mode=n('v',1);s.scene=n('c',8);s[s.mode?'yearTheme':'theme']=n('t',5);s.track=n('m',7);s.rim=n('l',2);s.rear=!!n('r',1);s.paint=/^#[0-9a-f]{6}$/i.test(p.get('p'))?p.get('p'):'';s.names[s.mode]=(p.get('a')||'').slice(0,12);if(s.mode&&p.has('g'))s.welcome=p.get('g').slice(0,8);for(let [k,f,l] of [['w','wish',28],['h','custom',24],['f','fire',12]])if(p.has(k))s[f][s.mode]=p.get(k).slice(0,l);incoming=true}
 decodeLink();
+if(s.paint==='#d12647')s.paint='#c51c23';if(s.paint==='#eaf4fc')s.paint='#f6f4ee';
 const nightEntry=new URLSearchParams(location.search).get('night');
 if(!incoming&&['christmas','newyear'].includes(nightEntry)){
  s.mode=+(nightEntry==='newyear');s.track=s.mode?3:1
@@ -59,9 +61,20 @@ let [title,artist,key,color]=tracks[s.track];$('track').textContent=title;$('by'
 let active=!music.paused;$('play').innerHTML=icon(active?'pause':'play');$('play').setAttribute('aria-label',active?'暂停':'播放');$('play').title=active?'暂停':'播放';
 if($('musicstate'))$('musicstate').innerHTML=icon(active?'pause':'play')}
 function pickSong(i,play=true){s.track=(i+tracks.length)%tracks.length;let k=tracks[s.track][2];music.src='music/'+k+'.mp3';lastBeat=lastHigh=-1;lastShot=-10;updateSong();save();if(play){burst=1;startSound()}}
-function startSound(){soundInit();music.play().catch(e=>{if(e.name==='NotAllowedError')toast('音乐未能播放，请再次轻点播放或换一首。')})}
+// Start the media element itself first. A suspended Web Audio graph would silence it.
+
+function requestMusic(){
+ let attempt;
+ try{attempt=music.play()}catch{return}
+ if(attempt&&attempt.catch)attempt.catch(()=>{updateSong()})
+}
+function startSound(){
+ if(ctxA||navigator.userActivation?.isActive||!navigator.userActivation)soundInit();
+ requestMusic()
+}
 function toggleSound(){if(!music.paused)music.pause();else startSound()}
-music.onplay=music.onpause=updateSong;music.onended=()=>{if(s.loop===3){updateSong();if($('seek'))playlist();return}let k=s.loop===1?s.track:s.loop===2?s.track+1+Math.floor(rnd()*(tracks.length-1)):s.track+1;pickSong(k);if($('seek'))playlist()};
+music.addEventListener('playing',updateSong);
+music.onplay=music.onpause=updateSong;
 function indexAt(a,v){let i=0,j=a.length;while(i<j){let m=(i+j)>>1;if(a[m]<=v)i=m+1;else j=m}return i-1}
 function rhythm(dt){pulse*=Math.exp(-7*dt);burst*=Math.exp(-3*dt);
 if($('seek')&&!$('seek').matches(':active')&&(!rhythm.t||wall-rhythm.t>.16)&&(rhythm.t=wall)){$('seek').value=music.currentTime;$('elapsed').textContent=fmt(music.currentTime);if(music.duration){$('seek').max=music.duration;$('duration').textContent=fmt(music.duration)}}

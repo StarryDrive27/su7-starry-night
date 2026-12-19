@@ -15,10 +15,10 @@ const nova=(()=>{
  [10.44,.401,.09,.199,0,4],[10.51,.607,.13,.211,0,4],[10.91,.098,.251,.27,1,0],[11.1,.912,.231,.27,1,0],
  [11.42,.51,.187,.34,1,0]
  ];
- const glPlane=surface(1,1),light=surface(1,1),q=light.getContext('2d',{alpha:false});
+ const glPlane=surface(1,1),light=surface(1,1),q=light.getContext('2d',{alpha:false,willReadFrequently:true});
  const patterns=[];
  let gpu=null,serial=0,lastTime=-10,lastVoice=-9,lastSequence='';
- const lacquer=surface(324,216),coat=lacquer.getContext('2d',{alpha:false});
+ const lacquer=surface(324,216),coat=lacquer.getContext('2d',{alpha:false,willReadFrequently:true});
  const falloff=coat.createLinearGradient(0,0,324,0);
  for(const [x,col] of [[0,'#000'],[.095,'#0000'],[.905,'#0000'],[1,'#000']])falloff.addColorStop(x,col);
  function bloom(type){
@@ -153,6 +153,7 @@ const nova=(()=>{
   let w=Math.round(W*d),h=Math.round(H*d);
   if(light.width!==w||light.height!==h){light.width=w;light.height=h}
   q.setTransform(d,0,0,d,0,0);q.globalCompositeOperation='source-over';q.fillStyle='#000';q.fillRect(0,0,W+1,H+1);
+  if(dome.small||s.quality===0)gpu=null;
   if(gpu){if(gpu(frame,compact?8:level===3?12:level===2?17:23))q.drawImage(glPlane,0,0,W,H);else gpu=null}
   q.globalCompositeOperation='lighter';
   for(let [x,y,r,f,k,b,opacity] of frame){
@@ -181,10 +182,6 @@ const nova=(()=>{
    }
   }
  }
- const bodyPaths=[
-  ['M64 218 Q125 164 282 168 L510 172 L367 208 Q242 218 222 254 L63 243Z','M521 178 L865 157 L854 196 Q814 220 813 315 L520 335 Q521 242 486 211Z','M275 158 Q454 30 704 71 Q485 61 275 158 M558 157 Q624 61 708 85 Q777 98 828 140 Q814 153 558 157'],
-  ['M114 141 Q239 93 411 128 L545 159 Q470 141 382 153 L329 171 L152 168Z M65 204 L484 203 L513 240 L488 255 L93 250Z','M534 148 L865 180 L895 215 L883 307 L676 332 Q670 173 566 206Z','M122 114 Q291 -4 524 24 Q397 48 339 112Z M539 99 Q648 -8 779 129Z']
- ].map(list=>list.map(v=>new Path2D(v)));
  // Preserve thin spark trails when they shrink to less than a display pixel.
  function reflection(frame){
   const a=324/W,b=216/H;
@@ -216,33 +213,13 @@ const nova=(()=>{
   }
   coat.globalCompositeOperation='source-over';coat.fillStyle=falloff;coat.fillRect(0,0,324,216)
  }
- function onBody(g,b,rear,mode){
-  if(!b||!s.visibleCar||!mode&&film.body<.7)return;
-  const {x,y,w,h}=b;
-  g.save();g.translate(x,y);g.scale(w/1000,h/(rear?416:400));
-  const paths=bodyPaths[+rear];
-  // Windshield, hood and flank have different curvature and reflect different sky angles.
-  for(let i=0;i<3;i++){
-   g.save();g.clip(paths[i]);g.globalAlpha=(i===2?.32:i===1?.69:.64)*(mode?1:dome.carLight);
-   if(i===1){
-    if(rear)g.transform(.61,.045,-.055,-.85,688,301);
-    else g.transform(.89,-.068,-.085,-1.04,531,321);
-   }else if(i===0){
-    if(rear)g.transform(1.19,-.018,.21,-.81,69,264);
-    else g.transform(.986,-.071,.33,-.58,79,254);
-   }else g.transform(1.69,-.06,.42,-.76,218,178);
-   g.drawImage(lacquer,0,0);
-   g.restore()
-  }
-  g.restore()
- }
  function composite(g,water,b,side,ending){
   g.save();g.globalCompositeOperation='lighter';g.globalAlpha=1;
   g.save();
-  if(!side&&b&&s.visibleCar){
+  if(!side&&b&&s.visibleCar&&(ending||film.body>.65)&&fx!==4){
    const {x,y,w,h}=b;
    g.beginPath();g.rect(0,0,W,H);
-   const silhouette=rearView?[[.05,.45],[.08,.32],[.22,.23],[.44,.04],[.66,.04],[.84,.28],[.93,.36],[.964,.72],[.93,.87],[.73,.88],[.64,.97],[.55,.97],[.48,.89],[.12,.92],[.05,.81]]:[[.035,.79],[.056,.6],[.137,.45],[.27,.426],[.422,.23],[.54,.166],[.695,.18],[.861,.39],[.94,.476],[.954,.75],[.86,.917],[.799,.843],[.506,.87],[.483,.958],[.383,.971],[.333,.892],[.075,.85]];
+   const silhouette=coupe.outline;
    silhouette.forEach(([u,v],j)=>j?g.lineTo(x+u*w,y+v*h):g.moveTo(x+u*w,y+v*h));g.closePath();g.clip('evenodd')
   }
   g.save();g.beginPath();g.rect(0,0,W,water);g.clip();g.drawImage(light,0,0,W,H);g.restore();
@@ -254,7 +231,7 @@ const nova=(()=>{
    g.drawImage(light,0,max(0,(1-u-1/n)*light.height*water/H),light.width,light.height*water/H/n,amp*W*.012*u,water+d*i,W,d+.5)
   }
   g.restore();
-  if(!side)onBody(g,b,rearView,ending);
+  if(!side)coupe.reflect(g,b,lacquer);
   else if(b&&s.visibleCar){
    g.save();g.beginPath();let a=profile[0];for(let i=0;i<a.length;i+=3)g.lineTo(b.x+a[i][0]*.001*b.w,b.y+a[i][1]*.001*b.w);
    g.lineTo(b.x,b.y+b.h);g.lineTo(b.x+b.w,b.y+b.h);g.closePath();g.clip();

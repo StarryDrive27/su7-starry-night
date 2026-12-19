@@ -3,10 +3,11 @@
 const hold={locked:false,open:0,age:0,last:0,w:0,h:0,key:'',d:1,plate:surface(1,1),screen:surface(1,1),box:null,launch:0};
 hold.screen.id='finish';
 canvas.after(hold.screen);
-if(openingShot==='finale'){hold.locked=true;if(s.mode)hold.age=9.55}
+
 const galleryArt=[picture('lake'),picture('lake')];
-function releaseEnd(){clockShow.kind='';clockShow.epoch=null;hold.locked=false;hold.open=0;hold.age=0;hold.screen.style.opacity='0';stage.classList.remove('postcard')}
+function releaseEnd(){hold.snowfall=false;clockShow.kind='';clockShow.epoch=null;hold.locked=false;hold.open=0;hold.age=0;hold.screen.style.opacity='0';stage.classList.remove('postcard')}
 function freezeEnd(){
+ if(hold.open){hold.still=surface(hold.screen.width,hold.screen.height);hold.still.getContext('2d').drawImage(hold.screen,0,0)}else hold.still=null;
  closePanel();s.movie=false;changeEffect(-1);lens.free=false;lens.focus=0;hold.locked=true;
  hold.age=s.mode?10.05:0;shells.length=0;menuShow(false)
 }
@@ -21,7 +22,7 @@ function finalClock(age,run,paint,show){
   if(film.longTake&&age>=((film.route||0)===0?18.2:takeLength)){film.longTake=false;film.route=0}
   if(!film.longTake)n=min(n,realMark(9.63))
  }
- const ready=(galleryArt[s.mode].drawable||(s.mode&&galleryArt[1].complete&&!galleryArt[1].naturalWidth))&&(s.mode||!s.visibleCar||picture(rearView?'rear':'su7').drawable);
+ const ready=(galleryArt[s.mode].drawable||(s.mode&&galleryArt[1].complete&&!galleryArt[1].naturalWidth));
  if(ready&&(canShow||s.mode)&&!lock&&!hold.key&&!warmingPlate&&n>(s.mode?4:12.3)&&rest<-.7){
   warmingPlate=true;idleFrame(()=>{
    warmingPlate=false;
@@ -33,12 +34,12 @@ function finalClock(age,run,paint,show){
   let v=clockShow.kind==='live'?Date.now():performance.now();
   hold.age=clockShow.epoch===null?0:10+(v-clockShow.epoch)*.001
  }else if(lock){
-  if(ready)hold.age+=dt;
+  if(ready)hold.age+=dt*(hold.snowfall&&hold.age<7.5?.74:1);
  }else hold.age=rest;
  // The old frame stays on the first canvas while the foreground particles carry the cut.
  let q=ready&&(lock||canShow&&rest>=0)?1:0;
  if(hold.open!==q){hold.screen.style.opacity=String(q);hold.open=q}
- const action=s.mode?(q?'返回时钟':'零点预演'):'烟花秀';
+ const action=s.mode?(q?'返回时钟':Date.now()<endYear?'跨年倒计时':'新年烟花'):'烟花秀';
  if($('show').textContent!==action)$('show').innerHTML=icon(q&&s.mode?'reset':'burst')+action;
  return [film.route||0,min(n,takeLength)]
 
@@ -54,11 +55,11 @@ function plateGeometry(){
 function buildPlate(){
  let key=[s.mode,dome.small,s.scene,s.theme,s.yearTheme,W,H,s.quality,s.weather].join();
  if(hold.key===key)return;hold.key=key;
- let pixels=s.quality===0?538000:s.quality===2?2350000:dome.small?574000:level>=3?804000:s.mode?1140000:1080000;
+ let pixels=s.quality===0?538000:s.quality===2?2350000:dome.small?512000:level>=3?804000:s.mode?1140000:1080000;
  let d=hold.d=min(devicePixelRatio||1,Math.sqrt(pixels/(W*H)));
  let {plate,screen}=hold;
  plate.width=screen.width=Math.round(W*d);plate.height=screen.height=Math.round(H*d);
- let g=plate.getContext('2d',{alpha:false}),f=plateGeometry();
+ let g=plate.getContext('2d',{alpha:false,willReadFrequently:true}),f=plateGeometry();
  dome.plates.delete(plate);hold.frame=f;g.setTransform(d,0,0,d,0,0);
  g.fillStyle='#030a1c';g.fillRect(0,0,W,H);
  if(s.mode){
@@ -88,28 +89,8 @@ function buildPlate(){
 }
 function finalCar(g){
  if(!s.visibleCar)return;
- hold.box.h=hold.box.w*(rearView?.416:.4);hold.box.y=(phone?.819:.879)*H-hold.box.h;
- g.globalCompositeOperation='source-over';
- let img=picture(rearView?'rear':'su7');if(!img.drawable)return;
- let {x,y,w,h}=hold.box,edge=y+.953*h,src=paintedCar(img);
- const cacheKey=[s.paint,s.rim,rearView,w,h,hold.d].join(),before=g;
- if(hold.vehicleKey!==cacheKey){
- hold.vehicleKey=cacheKey;
- const scale=hold.d;
- hold.vehicle=surface(w*scale*1.52,h*scale*2.02);
- g=hold.vehicle.getContext('2d');g.scale(scale,scale);g.translate(w*.26-x,h*.08-y);
- glow(g,x+.49*w,edge,w*.61,'#01041b',1,h*.243);
- g.save();g.translate(x,edge+(edge-y)*.81);g.scale(1,-.81);g.globalAlpha=.31;g.drawImage(src,0,0,w,h);rollWheels(g,0,0,w,h,false);g.restore();
- g.drawImage(src,x,y,w,h);rollWheels(g,x,y,w,h,false);
- g.globalCompositeOperation='lighter';
- if(!rearView){for(let a of [.059,.318]){
-  let xx=x+a*w,yy=y+h*.61;
-  star(g,xx,yy,.054*w,'#a5deff',.96);glow(g,xx,yy,w*.132,'#9ecbff',.66,h*.011);glow(g,xx,edge,.162*w,'#9ccaff',.3,h*.073)
- }}else{glow(g,x+w*.24,y+h*.446,w*.27,'#fe1437',.61,h*.069);glow(g,x+w*.21,edge,.184*w,'#f22236',.48,h*.062)}
- }
- before.globalAlpha=dome.carLight;
- before.drawImage(hold.vehicle,x-w*.26,y-h*.08,w*1.52,h*2.02);before.globalAlpha=1;
- nightLights(before,hold.box,1)
+ const b=hold.box;b.h=b.w*.4;b.y=(phone?.819:.879)*H-b.h;
+ coupe.draw(g,b,ramp(hold.age,2.55,5.65))
 }
 function lastLandscape(g){
  panorama(g,hold.plate,true);snowParallax(g);
@@ -122,13 +103,13 @@ function lastLandscape(g){
 let sweepSurface;
 function drawEnd(){
  buildPlate();
- const {screen,plate,d,frame:f}=hold,g=screen.getContext('2d',{alpha:false});
+ const {screen,plate,d,frame:f}=hold,g=screen.getContext('2d',{alpha:false,willReadFrequently:true});
  const bridge=s.mode?clockShow.kind&&hold.age<-.34:hold.age<4.35;
  if(bridge&&level>=2&&W*H*d*d>610000){
   // Keep the live snow separate: give the transient light field a bounded pixel budget.
   const bd=min(D,Math.sqrt(422000/(W*H))),sw=Math.round(W*bd),sh=Math.round(H*bd);
   if(!sweepSurface||sweepSurface.width!==sw||sweepSurface.height!==sh)sweepSurface=surface(sw,sh);
-  let q=sweepSurface.getContext('2d',{alpha:false});q.setTransform(bd,0,0,bd,0,0);q.globalCompositeOperation='source-over';
+  let q=sweepSurface.getContext('2d',{alpha:false,willReadFrequently:true});q.setTransform(bd,0,0,bd,0,0);q.globalCompositeOperation='source-over';
   const age=s.mode?(hold.age+5)*.53:hold.age*.57;
   if(age>1.48){
    lastLandscape(q);
@@ -235,7 +216,7 @@ function crossLight(g,elapsed,clock){
  const reveal=ramp(a,1.51,clock?2.58:3.09),falloff=1-ramp(a,clock?2.35:2.94,clock?3.28:4.33);
 
  const swell=ramp(a,0,1.12);
- const first=ramp(a,.1,1.04);
+ const first=ramp(a,.05,1.19);
  g.save();g.globalCompositeOperation='source-over';
  if(reveal<1){
   // The light front travels upward from the water. The city, ribbons and star resolve separately.
@@ -247,7 +228,7 @@ function crossLight(g,elapsed,clock){
    shade.addColorStop(v,color('#020514',1-lit))
   }
   g.fillStyle=shade;g.fillRect(0,0,W,H);
-  if(first<1){g.globalAlpha=1-first;g.drawImage(canvas,0,0,W,H)}
+  if(first<1){g.globalAlpha=1-first;g.drawImage(hold.still||canvas,0,0,W,H)}else hold.still=null
  }
  g.globalAlpha=1;g.globalCompositeOperation='lighter';
  const wave=ramp(a,.01,.54)*(1-ramp(a,1.38,2.68));
@@ -304,7 +285,7 @@ function crossLight(g,elapsed,clock){
    let height=1-progress,theta=height*TAU*4.5+.44*a+.32,rad=(.017+.32*height)*b.w;
    let X=x1+cos(theta)*rad,Y=y1+H*.651*height+sin(theta)*rad*.167;
    needle(g,X,Y,u*.052,'#ffdf91',spark*ramp(a,1.6,2.15));
-   const peak=ramp(a,2.47,2.96)*falloff;
+   const peak=.62*ramp(a,2.47,2.96)*falloff;
    glow(g,x1,y1,u*.39,'#ffbe44',peak*.39);
    glow(g,x1,y1,W*.66,'#fff1d3',peak*.51,H*.008);
    needle(g,x1,y1,u*.13,'#ffefa8',peak*.56);
