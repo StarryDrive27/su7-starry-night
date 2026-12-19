@@ -1,0 +1,82 @@
+name: Import verified Midnight Drive release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-site.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'StarryDrive27/su7-starry-night' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy public assets, verify release and publish source to docs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f docs/index.html; then
+            echo 'Already imported. No files changed.'
+            exit 0
+          fi
+          mkdir -p docs/{type,music,img,gesture}
+          cd docs
+          cat > "$RUNNER_TEMP/manifest" <<'SUMS'
+          0a905529d70501642524b24a4dff33423b67fcd4e1e40e7ddd82816df62fc15d  core.js
+          514dda63bd3fe5c99b4917e3e74914a5cc0f52d1faae8721a0bce7de54f5cae6  finale.js
+          8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8  gesture/hand-license.txt
+          fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1  gesture/hand.task
+          3252b10e0fd26c4095e4b6ee545c1c898120b3a3813388ecd4876abe6f1399a9  gesture/vision.mjs
+          4a97e2520ba506c680ecd6ba6acfb146888afa0e2746d57f205352bc6ebb82eb  gesture/vision_wasm_internal.js
+          f00ec4731faa23b3e714d00e88d4d10e2df5c0a427d3a2b4ae6e3526fdd14ef7  gesture/vision_wasm_internal.wasm
+          082bb14875252af01aed8fd217f16af64ebea122e8bc28b3a4d9d2e839423744  icon.svg
+          32a53abbad735caa17eb971ad066d1f346a7c772b5c2c6635655bdcf81188f79  img/0.webp
+          36e9989906e8952899c0cf63abd218dfd7b169aec5ba5e1dd4c1cb7ba8f377d6  img/1.webp
+          3833160e85762d91beb190ea9f01d3234f309d26da01744688630e75f3fef1f3  img/2.webp
+          b141f9a4045717c5f90b69c62a1a684789b7fbbdaf704bb895e63fbed08122a0  img/3.webp
+          2c53f0865c9332ae6a46b8348db64de6d34b9a931fd33b2c347c8941602e8a75  img/4.webp
+          ef1fd3448711b0ba0c16fd5556b54c27d2c98b60c05e583e5d70056f858ea5b1  img/5.webp
+          56403bf805dd9a2b9969ae09a357ec87d375ba28b3b53097a67b362594302f78  img/6.webp
+          60856c04fcd0611a0d44c0be6be50017d54e0354ebe3d0e9f879b63d29f60c39  img/7.webp
+          94c5ee0b88c136557b75c5cf8868dff837acc8cb3b9d3f0e2b0f091d6ec5595a  img/8.webp
+          01d802857144dbc2fd548de17f31642eafe612cee6610345657560867b49ee1a  img/lake.webp
+          91984b39dc8f3c5e08a0722bc3e3385d47959710c3460681e06dd90fc5b97316  img/noel.webp
+          86e26ac51ab40300c5cf90603ea80868c98201de5baf259f5b48aa0c4482f72b  img/rear.webp
+          aba90e15cdff641911b2a6fa0edb60bf654bd35edfa3fae208ab53c7b7804f3d  img/solstice.webp
+          63c958939575a785b366d4b383675fe5fec2ae5f04ba7e1a3d287b6709d009e1  img/su7.webp
+          579068ad610c113e6e079ad52317c25244ef7b51610a58e3631570c407ca043e  index.html
+          2c597108c6d7597baa4701f4324676aea748e283ddd5598f74fbd4b8c67363f8  midnight.js
+          e62b748778ced4f22dadebfdc04e3e3e7037fe202aab0c7bd37a8c9c030bbccd  music/cues.js
+          209a887e034e6db227f580db5d4e9f61272597d6cbc9fa4a8db6fac42b313aeb  music/drive.mp3
+          2b7e5bf60cf2d00cb9415297ade3fbede37260d9e2d69bb89bab8afe6957e8ca  music/extra.js
+          a0ace0466d3d391fbf04d32743fb99cae70c2c3564d56f2e4892a06179e274ae  music/jingle.mp3
+          7e80d40399aa2c8d0da536ef4fa88366a4709f285a2c9a7853d167548e776d7b  music/rap.mp3
+          6690969ce3026663bcbd12ff72d0382323b626022890a2452fa9a3dbd77d08bb  music/seven.mp3
+          b23ea43dcc45e3de80420733b1ec63390878fed7ccb39445253f1c3246a4a886  music/star.mp3
+          3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c  qr-license.txt
+          bb2365e4902f4f84852cf4025e6f6a60325a682aeafa43fb63b7fc8f098d1ef2  qr.js
+          3d574178264322127b6e64d2166f8ccd64b4f8c56b42119d5e3a1271d5ef7e90  story.js
+          4a6d3f8418ed7ae499a777ae48dc256ec65c81078d6d127413fda19d8c39d845  style.css
+          1af3438a4d5f0ed2bdbc5751a5a67ebf6d537334161184b7fbb68503ef0ea0c5  type/jost-OFL.txt
+          1d6e24e87261e656072c144623bfd27553496d6cddf3d5a94651ab139c5de4e1  type/jost.woff
+          61093a21f5e63dedf54222b3c09997e54c0fe43e3851d21386e02ddcbc246d49  type/script-licence.txt
+          d3a35c101c1270f8a4e93eb54ec6d99612300fadbed77bfb02a38439884f8b59  type/winter.woff
+          8da3f7a74ed67ba75a88d90103f11807f4b1729f74ef55e2e5e1f3fddecf2cef  ui.js
+          a3142dbb38cf42f5423b6987a05cd2fad5d3f220e3400566810ddf3a3037f744  view.js
+          SUMS
+          # The original entry page is included here without any hosting-specific injection.
+          echo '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' | base64 -d | gzip -dc > index.html
+          fetch_asset() {
+            local file="$1"
+            curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 10 --max-time 60 --retry 2 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file" || { echo "Failed to load $file"; return 1; }
+          }
+          export -f fetch_asset
+          awk '$2 != "index.html" {print $2}' "$RUNNER_TEMP/manifest" | xargs -P 5 -n 1 bash -c 'fetch_asset "$1"' _
+          sha256sum -c "$RUNNER_TEMP/manifest"
+          touch .nojekyll
+          cd ..
+          git add -- docs/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish Midnight Drive with verified images, music and offline gesture assets'
+          git push origin HEAD:main
