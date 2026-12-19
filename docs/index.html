@@ -9,15 +9,23 @@
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="type/winter.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="img/0.webp" as="image">
-<link rel="preload" href="img/pearl.webp" as="image">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="preload" href="coupe.js?v=50" as="script">
+<link rel="stylesheet" href="style.css?v=49">
 </head>
-<body>
-<main id="stage">
-<canvas id="art" aria-label="雅灰 SU7 与星光圣诞树。拖动旋转粒子，双指缩放，轻触天空放烟花。"></canvas>
+<body class="waiting">
+<button id="gate" aria-label="轻触屏幕，从头播放星夜之旅和音乐">
+ <canvas id="galaxy" aria-hidden="true"></canvas>
+ <span class="gateStar" aria-hidden="true"></span>
+ <span class="wordmark">Midnight Drive</span>
+ <span class="subline">星 夜 之 旅</span>
+ <span class="begin"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3v14l12-7z"/></svg>轻触屏幕开始</span>
+</button>
+<main id="stage" inert>
+<div id="world"><canvas id="art" aria-label="雅灰 SU7 与星光圣诞树。拖动旋转粒子，双指缩放，轻触天空放烟花。"></canvas>
 <div id="vignette"></div>
 <button id="greeting" aria-label="编辑祝福"><span id="heading">Merry Christmas</span><span id="wish"></span></button>
-<div id="timeLeft"></div>
+<div id="timeLeft"></div></div>
+<aside class="chrome glass" id="magnifier" aria-label="画面缩放"><button id="plus" aria-label="放大画面" data-i="plus"></button><button id="normalScale" aria-label="恢复原始大小">1×</button><button id="minus" aria-label="缩小画面">−</button></aside>
 <header class="chrome">
 <div class="brand"><img src="icon.svg" alt="">MIDNIGHT DRIVE</div>
 <nav class="switcher glass"><button id="xmas" data-i="tree">圣诞夜</button><button id="new" data-i="burst">跨年夜</button></nav>
@@ -33,7 +41,7 @@
 </div>
 <div class="actions"><button class="pill glass" id="lens" aria-label="镜头" data-i="film">镜头</button><button class="pill glass" id="effects" data-i="spark">特效</button><button id="show" class="pill lit" data-i="burst">烟花秀</button></div>
 </footer>
-<button id="watch" hidden data-i="play">完整播放</button>
+
 <div id="live" hidden><video muted playsinline id="camera"></video><button class="round" id="stopCam" data-i="close" aria-label="关闭手势"></button><span id="gestureStatus"></span></div>
 <div id="notice" role="status"></div>
 <button id="leave" class="round chrome" aria-label="结束特效" data-i="close"></button>
@@ -41,9 +49,9 @@
 <div id="curtain" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" class="glass"><div class="panelHeader"><h2 id="panelTitle"></h2><button id="close" data-i="close" aria-label="关闭面板"></button></div><div id="inside"></div></section></div>
 <div id="zoomPhoto" hidden><img alt="选中的照片"><button id="closePhoto" aria-label="放回照片" data-i="close"></button></div>
 <input type="file" accept="image/*" multiple hidden id="imagePick">
-<audio id="music" preload="none" playsinline></audio>
+<audio id="music" preload="auto" playsinline></audio>
 </main>
 <script src="music/cues.js"></script>
-<script src="music/extra.js"></script><script src="music/winter.js?v=48"></script><script src="qr.js"></script>
-<script src="core.js?v=48"></script><script src="view.js?v=48"></script><script src="story.js?v=48"></script><script src="finale.js?v=48"></script><script src="midnight.js?v=48"></script><script src="orbit.js?v=48"></script><script src="nova.js?v=48"></script><script src="ui.js?v=48"></script>
+<script src="music/extra.js"></script><script src="music/winter.js?v=49"></script><script src="music/bonus.js?v=49"></script><script src="qr.js"></script>
+<script src="core.js?v=49"></script><script src="view.js?v=49"></script><script src="story.js?v=49"></script><script src="finale.js?v=49"></script><script src="midnight.js?v=49"></script><script src="orbit.js?v=49"></script><script src="nova.js?v=49"></script><script src="coupe.js?v=50"></script><script src="ui.js?v=49"></script>
 </body></html>
