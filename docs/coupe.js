@@ -3,7 +3,7 @@
 // The same projection drives the paint, lights, reflections, and reveal.
 function buildFastback(rim,lightweight=false){
  const {abs,sin,cos,sqrt,PI,pow,exp,min,max}=Math,T=2*PI;
- const paint=0,glass=1,black=2,tyre=3,chrome=4,alloy=5,led=6,ruby=7,red=8,groove=9,frost=10,disc=11,shade=12,carbon=13,white=14;
+ const paint=0,glass=1,black=2,tyre=3,chrome=4,alloy=5,led=6,ruby=7,red=8,groove=9,frost=10,disc=11,shade=12,carbon=13,white=14,handle=15;
  const vert=[],tri=[],mix=(a,b,t)=>a+(b-a)*t,range=(v,a,b)=>min(b,max(a,v)),bell=(x,w)=>exp(-x*x/w/w);
  function lerp3(a,b,t){return a.map((v,i)=>mix(v,b[i],t))}
  function path(points,t){
@@ -88,8 +88,13 @@ function buildFastback(rim,lightweight=false){
    stroke(u=>face(...path(P,u),.002),.0036,groove,21,4)
   }
   for(let [x,h] of [[.017,.782],[1.061,.824]]){
-   const p=face(x,h,.004);
-   ball(...p,.093,.019,.009,groove,14,6);stroke(u=>face(x-.074+u*.148,h+.003,.013),.009,paint,5)
+   // A flush, body-coloured insert follows the door instead of reflecting a white tube.
+   function latch(u,v,gap,half,depth){
+    let t=2*u-1,b=2*v-1;
+    return face(x+t*(half-.008*b*b),h+depth*b,gap)
+   }
+   surface(8,4,(u,v)=>latch(u,v,.0045,.091,.0165),carbon);
+   surface(8,4,(u,v)=>latch(u,v,.0075,.085,.0108),handle,(u,v)=>.94+.06*v)
   }
   const gill=[[-1.163,.8],[-.998,.786],[-.99,.542],[-1.06,.68]].map(p=>face(...p,.012));
   panel(gill,black);stroke([gill[0],gill[1]],.006,alloy);
@@ -248,6 +253,11 @@ function carRaster(geom){
     if(red){B-=ao*7;C-=ao*5}
     if(pearl){A+=ao*(9*ny*ny-9);C+=ao*7*(1-ny*ny)}
    }
+   else if(mat===15){
+    const level=(base[3]===1?.755:base[3]===2?.64:.596)*ao;
+    A=base[0]*level;B=base[1]*level;C=base[2]*level;
+    l=base[3]===1?.024:.073;
+   }
    else if(mat===1){l=.026+.133*hi+.021*r+.138*tr+.022*y;C=7;B=3}
    else if(mat===2)l=.014+.048*hi;
    else if(mat===3)l=.029+.042*hi+.014*r+.022*y;
@@ -322,6 +332,9 @@ function modelGPU(){
     l=(.068+.33*hi)*ao;
     base=(paint.rgb*(.235+.65*light)+vec3(-9.,0.,7.)*(1.-ny*ny))*ao;
    }
+  }else if(m==15.){
+   base=paint.rgb*(paint.w==1.?.755:paint.w==2.?.64:.596)*ao;
+   l=paint.w==1.?.024:.073;
   }else if(m==1.){l=.026+.133*hi+.021*r+.138*tr+.022*y;base=vec3(0.,3.,7.);}
   else if(m==2.)l=.014+.048*hi;
   else if(m==3.)l=.029+.042*hi+.014*r+.022*y;
