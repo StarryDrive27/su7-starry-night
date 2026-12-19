@@ -13,51 +13,50 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - name: Verify current site and sync the orbit release assets once
+      - name: Verify current site and sync the interactive release assets once
         shell: bash
         working-directory: docs
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/release" <<'SUMS'
+          8214e93365f0a83eef5028e3ee2da7fc43f69c533ff372b7a05e570d7d7bfbf2  core.js
+          09bb77342d2bb10d1d77d210163adea07526f11a6a8ae4b8e23f2530404b7fea  coupe.js
+          34c9f8ff38f2948ae93d7f480f8b1029437f026d8a0c888e02424a1e612e8706  finale.js
+          eb8b520a017b38a7b500f5059b19483da33b2dfad111d726b95be0ad673cfaa2  midnight.js
+          e20f52b4b918a06f42fb44a06af095e7ca7aba3003afb9e30025cf95581772bd  music/bonus.js
+          88e4f156511c654004e2e4aa2e6b2552f6a4e429c67d536ecd2272330edd79f4  music/comet.mp3
+          e5165da3362608eb178cdd88a7d5880feb0c025ed9fc6d65f540ca1a31b0e7a1  music/orbit.mp3
+          0045e6f4eda469dedfc4eb9c7bdd9c0c30aa50604d93fed9cb15282e1da57c56  nova.js
+          ed418747eaf0e57077c0dcebcaa5c3a69d95c0d674ddcc688271aa661746f6a3  orbit.js
+          f8343e2de4957c162ba7a3e028a72842553d0cb25e0051325e6ab1688288be47  story.js
+          117e65b884a92248d28e19b1148949caa194d4c37e56be907af2c12a3ad9bd7e  style.css
+          0c4ef7f0b8aee9d172b791324156e6af15bc008bf166574363b69a696ea14e40  ui.js
+          36d5531926a6e2c4a2959747d85d5c41c0556e8c4672a4f8db26a6b16c7a090a  view.js
+          SUMS
+          if sha256sum --quiet -c "$RUNNER_TEMP/release" 2>/dev/null; then
+            echo "Version 14 already up to date."
+            exit 0
+          fi
+          sha256sum -c - <<'BASE'
           61b13943c1654c70fb0a68ca866aaaf04e9cd78967786c1038a471b1bdf30d4d  core.js
           2d074f2fa40780c9c48110e9a02a0968a8c0254b22d6aaaefd36f645caa1e5fd  finale.js
-          fd41df3fdf10e0ba9834bb85f12d43bb85da2ad25a4384aa9c56c4ef4aac2f59  img/pearl.webp
-          66f5e7cbcba53ce1d68ec085e543bbfcaba1ae641a63b1257aff6ba8e90e603f  img/saturn.webp
+          f3a861b5cee940550ed30904f6ff361872da5132a2ee56dbd703f10c4179471e  index.html
           90a0ce6e3791858f23112cf8ecdcea9bec01062d5c759d995e67528655fa3873  midnight.js
-          b3f7b6a4814a294b72f1e903e1972d08483651793be8e02a81da3bd8943ee572  music/deck.mp3
-          f76268efe1c8244a3da52befed3789f430370209fca9efc39fa0cf2f95ef5fe3  music/lang.mp3
-          3bbb28674ecb64094e083d973d0dcbdad739a9711db4e33ebed1ddf96e03df9a  music/winter.js
-          09bdf709b8c38ca6e0416e95769f54c05bb4fee51461fd00707ae9a114d42fb9  music/wish.mp3
-          0678447225b845894c345cb93a9ebf1b8e2081d0af858fdce9831c8994a87afd  music/zero.mp3
           397043be9b3122801eddc0d6615337bab817714b3fa7ced44fa7aabe15bdcea2  nova.js
           8666e7165748669a140a7bb63d9ea1c3b2d153292feb0fa2b773c749b8114a6c  orbit.js
           6496a7489f224fc488930d2a8b3ff96876d080f51850ff50010a8dc1ee287c6a  story.js
           0959ad4f0d4a08cbd2ab8288d35fe90c415c4b17f5ad9caf239599061d1879f8  style.css
           c2fe5b76d0ee747a075306137a8175f218e0f93b6e1d855dec8c1de7f1c8c402  ui.js
           72cd46dc7efb2d110404c0e2075be7b00e2bbc55f9b904697bf0dcb79a2c63b4  view.js
-          SUMS
-          if sha256sum --quiet -c "$RUNNER_TEMP/release" 2>/dev/null; then
-            echo "Version 13 already up to date."
-            exit 0
-          fi
-          sha256sum -c - <<'BASE'
-          0a905529d70501642524b24a4dff33423b67fcd4e1e40e7ddd82816df62fc15d  core.js
-          514dda63bd3fe5c99b4917e3e74914a5cc0f52d1faae8721a0bce7de54f5cae6  finale.js
-          84482ea929e6033ed0555891819a5b5e8bbd15e70c8506a9560cb32358e42231  index.html
-          2c597108c6d7597baa4701f4324676aea748e283ddd5598f74fbd4b8c67363f8  midnight.js
-          3d574178264322127b6e64d2166f8ccd64b4f8c56b42119d5e3a1271d5ef7e90  story.js
-          4a6d3f8418ed7ae499a777ae48dc256ec65c81078d6d127413fda19d8c39d845  style.css
-          b5d2396d396f4934893bdbf9a9a764a55cf8469b0a845f228c896b983036dd60  ui.js
-          a3142dbb38cf42f5423b6987a05cd2fad5d3f220e3400566810ddf3a3037f744  view.js
           BASE
-          for asset in img/pearl.webp img/saturn.webp music/deck.mp3 music/lang.mp3 music/winter.js music/wish.mp3 music/zero.mp3 nova.js orbit.js; do test ! -e "$asset"; done
+          for asset in coupe.js music/bonus.js music/comet.mp3 music/orbit.mp3; do test ! -e "$asset"; done
           fetch_asset() {
             local file="$1"
-            curl --fail --location --proto-redir '=https' --silent --show-error --proto '=https' --connect-timeout 15 --max-time 75 --retry 3 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file?v=48"
+            curl --fail --location --proto-redir '=https' --silent --show-error --proto '=https' --connect-timeout 15 --max-time 75 --retry 3 -o "$file" "https://starry-noel-winter.shimimasen6.chatgpt.site/$file?v=49"
           }
           export -f fetch_asset
           awk '{print $2}' "$RUNNER_TEMP/release" | xargs -P 4 -n 1 bash -c 'fetch_asset "$1"' _
           sha256sum -c "$RUNNER_TEMP/release"
           awk '{print $2}' "$RUNNER_TEMP/release" | xargs git add --
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add four hosted winter tracks, orbiting tree, wheel choices and reflected fireworks'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update car mesh, tap-to-start animation, on-site music and winter effects'
           git push origin HEAD:main
