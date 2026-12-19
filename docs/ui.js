@@ -41,9 +41,9 @@ boot();
 
 function playlist(){
 let song=tracks[s.track],length=music.duration||cues[song[2]]?.d||0;
-const guestControls=guest?'<div class="row"><span class="stack"><b>'+guest.song.title+'</b><small>'+guest.song.artist+' · SoundCloud</small></span><button id="guestToggle" class="soft" data-cmd="guestSwitch">'+(guest.playing?icon('pause')+'暂停':icon('play')+'播放')+'</button></div><div class="pair">'+btn('guestPanel','播放进度','tune')+btn('guestStop','退出彩蛋','close')+'</div><div class="sep"></div>':'';
-panel('音乐',(guest?guestControls:'<div class="range"><button id="musicstate" class="round" aria-label="播放或暂停">'+icon(music.paused?'play':'pause')+'</button><small id="elapsed">'+fmt(music.currentTime)+'</small><input aria-label="播放进度" id="seek" type="range" step="0.1" min="0" max="'+length+'" value="'+(music.currentTime||0)+'"><small id="duration">'+fmt(length)+'</small></div>')+'<div class="range">'+icon('speaker')+'<input type="range" id="vol" aria-label="音量" value="'+s.volume+'" min="0" max="1" step=".01"></div><div class="sep"></div>'+
-'<button class="hiddenSong" data-cmd="seventh">'+icon('spark')+'<span class="stack"><b>第七颗星</b><small>SU7 彩蛋 · 在线点播</small></span>'+icon('right')+'</button>'+
+const guestControls=guest?'<div class="row"><span class="stack"><b>'+guest.song.title+'</b><small>'+guest.song.artist+' · SoundCloud</small></span><button id="guestToggle" class="soft" data-cmd="guestSwitch">'+(guest.playing?icon('pause')+'暂停':icon('play')+'播放')+'</button></div><div class="pair">'+btn('guestPanel',guest.failed?'重新连接':'播放进度',guest.failed?'reset':'tune')+btn('guestStop','退出彩蛋','close')+'</div><div class="sep"></div>':'';
+panel('歌单',(guest?guestControls:'<div class="range"><button id="musicstate" class="round" aria-label="播放或暂停">'+icon(music.paused?'play':'pause')+'</button><small id="elapsed">'+fmt(music.currentTime)+'</small><input aria-label="播放进度" id="seek" type="range" step="0.1" min="0" max="'+length+'" value="'+(music.currentTime||0)+'"><small id="duration">'+fmt(length)+'</small></div>')+'<div class="range">'+icon('speaker')+'<input type="range" id="vol" aria-label="音量" value="'+s.volume+'" min="0" max="1" step=".01"></div><div class="sep"></div>'+
+'<button class="hiddenSong" data-cmd="seventh" aria-label="第七颗星 · SU7 彩蛋菜单">'+icon('spark')+'<span class="stack"><b>第七颗星</b><small>SU7 彩蛋 · 3 首</small></span>'+icon('right')+'</button>'+
 tracks.map(([title,artist,key,img],i)=>'<button class="row song '+(!guest&&i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b class="ell">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>').join('')+
 (guest?'':'<div class="sep"></div>'+options('loop',['列表循环','单曲循环','随机播放','播完即停'],s.loop))+'<div class="pair">'+btn('credits','音乐与致谢','note')+'</div>');
 $('vol').oninput=e=>{vol(e.target.value);if(guest?.ready)guest.player.setVolume(Math.round(s.volume*100))};if(guest)return;$('seek').oninput=e=>{if(music.readyState>0){music.currentTime=+e.target.value;$('elapsed').textContent=fmt(+e.target.value)}else music.preload='metadata'};listen('musicstate',toggleSound)
@@ -74,7 +74,7 @@ function wishes(){let str=(name,id,val,n,ph='')=>'<label class="label" for="'+id
  for(const el of [head,wish,line])el.oninput=showDraft;
  showDraft();head.focus();head.select()
 }
-function help(){panel('操作指南','<p>点击歌名选择音乐。长按车身打开隐藏歌单。可在「镜头」里选「停在终景」，欣赏金鸡湖的节日夜景。点屏幕下方的地名，切换九个场景。音乐巡游会自动换景和编排特效。</p><p>拖动粒子旋转，双指或滚轮缩放，点车身看另一面。点「改祝福」或画面标题，输入你自己的文字，轻触夜空放烟花。进入全屏或停留片刻后，菜单会自动隐藏。轻触空白处唤回菜单。</p><p>跨年夜按北京时间迎接 2027。点「返回时钟」回到湖畔。轻点「零点预演」体验最后十秒，镜头里的「祝福烟花秀」可展示自定义文字。照片仅保存在本机，点照片可放大或放回。</p><p>电脑快捷键　空格暂停旋转，M 播放音乐，N 切歌，X 星河，F 全屏，H 沉浸，R 重播，Esc 返回。</p><div class="pair">'+btn('settings','返回设置')+'</div>')}
+function help(){panel('操作指南','<p>轻点左下角歌名打开歌单，进入「第七颗星」选择彩蛋。也可以长按车身打开这个菜单。可在「镜头」里选「停在终景」，欣赏金鸡湖的节日夜景。点屏幕下方的地名，切换九个场景。音乐巡游会自动换景和编排特效。</p><p>拖动粒子旋转，双指或滚轮缩放，点车身看另一面。点「改祝福」或画面标题，输入你自己的文字，轻触夜空放烟花。进入全屏或停留片刻后，菜单会自动隐藏。轻触空白处唤回菜单。</p><p>跨年夜按北京时间迎接 2027。点「返回时钟」回到湖畔。轻点「零点预演」体验最后十秒，镜头里的「祝福烟花秀」可展示自定义文字。照片仅保存在本机，点照片可放大或放回。</p><p>电脑快捷键　空格暂停旋转，M 播放音乐，N 切歌，X 星河，F 全屏，H 沉浸，R 重播，Esc 返回。</p><div class="pair">'+btn('settings','返回设置')+'</div>')}
 function setWish(){s.wish[s.mode]=$('editWish').value.trim();s.custom[s.mode]=$('editHead').value.trim();s.fire[s.mode]=$('editFire').value.trim()||(s.mode?'2027':'圣诞快乐');s.names[s.mode]=$('editName').value.trim();if(s.mode)s.welcome=$('editWelcome').value.trim()||'欢迎来到';titles();save();closePanel()}
 let idleMenu=0;
 function menuShow(show=true){
@@ -96,7 +96,7 @@ function command(k,v){let i=+v;switch(k){
 case 'ep':spinExtra(i);break;
 case 'seventh':hiddenMenu();break;
 case 'guestSwitch':streamToggle();closePanel();break;
-case 'guestPanel':closePanel();if(guest)revealWidget(guest);break;
+case 'guestPanel':closePanel();if(guest)guest.failed?startGuest(guest.i):revealWidget(guest);break;
 case 'guestStop':stopGuest();playlist();break;
 case 'end':freezeEnd();break;
 case 'clockFace':returnToClock();break;
@@ -239,10 +239,9 @@ function hiddenMenu(){
   return '<button class="hiddenSong" data-cmd="ep" data-v="'+(i+1)+'">'+icon('note')+
    '<span class="stack"><b>'+title+'</b><small class="ell">'+artist+' · '+detail+'</small></span>'+icon(playing?'pause':'play')+'</button>'
  }).join('');
- panel('第七颗星','<div style="letter-spacing:.2em;color:var(--gold);font-size:.9em">SU7　/　MIDNIGHT DRIVE</div>'+
+ panel('第七颗星','<button class="row" data-cmd="music" style="color:var(--ice);justify-content:flex-start;min-height:2.8em">'+icon('left')+'返回歌单</button>'+
  cards+'<button class="hiddenSong" data-cmd="ep" data-v="0">'+icon('spark')+'<span class="stack"><b>Seventh Star · 第七颗星</b><small>原创电子乐　1:38</small></span>'+icon('play')+'</button>'+
- '<p>轻点歌名播放，长按车身切歌。前两首由 SoundCloud 在线提供。</p>'+
- '<div class="pair">'+btn('music','全部音乐','list')+'</div>')
+ '<p>轻点歌名开始播放。前两首由 SoundCloud 在线提供。</p>')
 }
 function streamStatus(g,msg){
  if(guest!==g)return;
@@ -266,7 +265,8 @@ function stopGuest(){
 function streamToggle(){
  const g=guest;
  if(!g)return toggleSound();
- if(!g.ready){revealWidget(g);return}
+ if(g.failed){startGuest(g.i);return}
+ if(!g.ready){if(g.manual)revealWidget(g);else toast('正在连接音源…');return}
  if(g.playing)g.player.pause();
  else{g.player.play();clearTimeout(g.prompt);g.prompt=setTimeout(()=>{if(!g.playing)revealWidget(g)},2600)}
 }
@@ -284,12 +284,20 @@ function startGuest(i){
  const [retry,fold,stop]=box.querySelectorAll('button');
  retry.onclick=()=>startGuest(i);fold.onclick=()=>{box.style.visibility='hidden';menuShow()};stop.onclick=()=>stopGuest();
  box.style.visibility='hidden';box.appendChild(frame);stage.appendChild(box);menuShow();
- g.prompt=setTimeout(()=>{if(!g.playing)revealWidget(g)},4200);
+ g.prompt=setTimeout(()=>{if(!g.playing&&g.ready)revealWidget(g)},4200);
  streamStatus(g,'正在连接音源…');$('by').textContent='正在连接 SoundCloud…';
- g.timeout=setTimeout(()=>{if(guest===g&&!g.playing)streamStatus(g,g.ready?'轻点下方播放键':'未连上音源，可点 ↻ 重试')},12000);
+ function unavailable(){
+  if(guest!==g||g.playing)return;
+  clearTimeout(g.timeout);g.failed=true;g.box.style.visibility='hidden';
+  streamStatus(g,'连接失败，轻点播放重试');$('by').textContent='音源未连接 · 轻点播放重试';
+  menuShow();toast('暂时连不上 SoundCloud，可重试或从歌单换一首。',4200)
+ }
+ g.timeout=setTimeout(()=>{if(guest!==g||g.playing)return;
+  if(g.ready){streamStatus(g,'轻点下方播放键');revealWidget(g)}else unavailable()
+ },12000);
  loadWidget().then(Widget=>{
   if(guest!==g)return;
-  if(!Widget){clearTimeout(g.timeout);streamStatus(g,'请使用下方播放键');revealWidget(g);return}
+  if(!Widget){g.manual=true;streamStatus(g,'音源连接较慢，可稍后重试');return}
   const player=g.player=Widget(frame);
   function on(key,fn){
    const event=Widget.Events[key];if(!event)return;
@@ -297,7 +305,7 @@ function startGuest(i){
   }
   on('PLAY',()=>{
    if(g.playing)return;
-   music.pause();g.playing=true;clearTimeout(g.prompt);burst=1;clearTimeout(g.timeout);clearTimeout(g.collapse);
+   music.pause();g.failed=false;g.playing=true;clearTimeout(g.prompt);burst=1;clearTimeout(g.timeout);clearTimeout(g.collapse);
    streamStatus(g,'正在播放 · '+song.artist);
    g.collapse=setTimeout(()=>{if(g.playing)box.style.visibility='hidden'},1800)
   });
@@ -310,10 +318,10 @@ function startGuest(i){
   });
   on('PAUSE',()=>{g.playing=false;clearTimeout(g.collapse);streamStatus(g,'已暂停')});
   on('FINISH',()=>{g.playing=false;box.style.visibility='hidden';streamStatus(g,'已播完')});
-  on('ERROR',()=>{clearTimeout(g.timeout);g.playing=false;streamStatus(g,'音源暂不可用，点 ↻ 重试');revealWidget(g)});
+  on('ERROR',()=>{g.playing=false;unavailable()});
   on('READY',()=>{
-   g.ready=true;player.setVolume(Math.round(s.volume*100));
-   if(!g.playing){streamStatus(g,'如未响起，轻点下方播放键');player.play()}
+   g.ready=true;g.failed=false;player.setVolume(Math.round(s.volume*100));
+   if(!g.playing){streamStatus(g,'如未响起，轻点下方播放键');player.play();clearTimeout(g.prompt);g.prompt=setTimeout(()=>{if(!g.playing)revealWidget(g)},3500)}
   })
  })
 }
@@ -379,5 +387,3 @@ if(openingShot==='full'){
   through.from=t;through.mode=1
  }
 }
-
-if(openingShot==='bonus')hiddenMenu();
