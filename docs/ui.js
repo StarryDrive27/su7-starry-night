@@ -20,7 +20,7 @@ function goScene(i,manual=true){releaseEnd();s.scene=(i+scenes.length)%scenes.le
 function returnToClock(){
  s.clock=1;s.mode=1;closePanel();s.movie=false;changeEffect(-1);lens.free=false;lens.focus=0;reprise(9.4);titles();menuShow(false);save()
 }
-function switchMode(v){if(s.mode===v){if(v&&hold.open) returnToClock();return}s.mode=v;stale=true;reprise();lens.free=false;lens.focus=0;titles();changeEffect(-1);start=t-.42;swapped=t;if(v)pickSong(3,!music.paused);else pickSong(1,!music.paused);save()}
+function switchMode(v){if(s.mode===v){if(v&&hold.open) returnToClock();return}s.mode=v;stale=true;reprise();lens.free=false;lens.focus=0;titles();changeEffect(-1);start=t-.42;swapped=t;if(!guest)pickSong(v?3:1,!music.paused);save()}
 function resetView(){reprise();lens.focus=0;lens.free=false;s.movie=false;zoomAim=1;pitch=0;spin=yaw=0;changeEffect(-1);start=t;menuShow();closePanel()}
 function btn(cmd,label,k='',v='',cls='soft'){return '<button class="'+cls+'" data-cmd="'+cmd+'" data-v="'+v+'">'+(k?icon(k):'')+label+'</button>'}
 function toggle(id,name,on){return '<button class="row" data-cmd="'+id+'" aria-pressed="'+!!on+'">'+name+'<i class="chip '+(on?'yes':'')+'"></i></button>'}
@@ -28,7 +28,12 @@ function options(cmd,items,v){return '<div class="opts">'+items.map((x,i)=>btn(c
 const label=str=>'<div class="label">'+str+'</div>';
 function placeMenu(){panel('切换场景','<div class="tiles">'+scenes.map((k,i)=>'<button data-cmd="scene" data-v="'+i+'" aria-pressed="'+(i===s.scene)+'"><img src="img/'+i+'.webp" alt=""><span>'+k+'</span></button>').join('')+'</div><div class="pair">'+btn('modecar',s.rear?'切至车头':'切至车尾','reset')+btn('movie',s.movie?'停止巡游':'音乐巡游','film','','solid')+'</div>',true)}
 listen('xmas',()=>switchMode(0));listen('new',()=>switchMode(1));listen('back',()=>goScene(s.scene-1));listen('forward',()=>goScene(s.scene+1));listen('places',placeMenu);
-listen('play',toggleSound);listen('next',()=>pickSong(s.track+1));listen('prev',()=>pickSong(s.track-1));listen('leave',()=>changeEffect(-1));listen('show',()=>s.mode?(hold.open?returnToClock():launchBell('test',true)):fireShow());
+let guest=null;
+const normalStart=startSound,normalPick=pickSong;
+startSound=function(){if(!guest)normalStart()};
+pickSong=function(i,play=true){stopGuest();normalPick(i,play)};
+function stepSong(n){if(guest)startGuest((guest.i+n+guests.length)%guests.length);else pickSong(s.track+n)}
+listen('play',streamToggle);listen('next',()=>stepSong(1));listen('prev',()=>stepSong(-1));listen('leave',()=>changeEffect(-1));listen('show',()=>s.mode?(hold.open?returnToClock():launchBell('test',true)):fireShow());
 const through={mode:0,from:0};
 function boot(){
 titles();locationUI();resize();pickSong(s.track,false);requestAnimationFrame(render);if(document.fonts)document.fonts.ready.then(()=>fitTitle());window.addEventListener('resize',resize);window.addEventListener('hashchange',()=>location.reload())}
@@ -36,12 +41,14 @@ boot();
 
 function playlist(){
 let song=tracks[s.track],length=music.duration||cues[song[2]]?.d||0;
-panel('音乐','<div class="range"><button id="musicstate" class="round" aria-label="播放或暂停">'+icon(music.paused?'play':'pause')+'</button><small id="elapsed">'+fmt(music.currentTime)+'</small><input aria-label="播放进度" id="seek" type="range" step="0.1" min="0" max="'+length+'" value="'+(music.currentTime||0)+'"><small id="duration">'+fmt(length)+'</small></div><div class="range">'+icon('speaker')+'<input type="range" id="vol" aria-label="音量" value="'+s.volume+'" min="0" max="1" step=".01"></div><div class="sep"></div>'+
-tracks.map(([title,artist,key,img],i)=>'<button class="row song '+(i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b class="ell">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>').join('')+
-'<div class="sep"></div>'+options('loop',['列表循环','单曲循环','随机播放','播完即停'],s.loop)+'<div class="pair">'+btn('musicFile','导入本地音乐','plus')+btn('credits','授权信息','note')+'</div><p>本地音乐只在本次打开的页面中使用，不会上传。</p>');
-$('vol').oninput=e=>vol(e.target.value);$('seek').oninput=e=>{if(music.readyState>0){music.currentTime=+e.target.value;$('elapsed').textContent=fmt(+e.target.value)}else music.preload='metadata'};listen('musicstate',toggleSound)
+const guestControls=guest?'<div class="row"><span class="stack"><b>'+guest.song.title+'</b><small>'+guest.song.artist+' · SoundCloud</small></span><button id="guestToggle" class="soft" data-cmd="guestSwitch">'+(guest.playing?icon('pause')+'暂停':icon('play')+'播放')+'</button></div><div class="pair">'+btn('guestPanel','播放进度','tune')+btn('guestStop','退出彩蛋','close')+'</div><div class="sep"></div>':'';
+panel('音乐',(guest?guestControls:'<div class="range"><button id="musicstate" class="round" aria-label="播放或暂停">'+icon(music.paused?'play':'pause')+'</button><small id="elapsed">'+fmt(music.currentTime)+'</small><input aria-label="播放进度" id="seek" type="range" step="0.1" min="0" max="'+length+'" value="'+(music.currentTime||0)+'"><small id="duration">'+fmt(length)+'</small></div>')+'<div class="range">'+icon('speaker')+'<input type="range" id="vol" aria-label="音量" value="'+s.volume+'" min="0" max="1" step=".01"></div><div class="sep"></div>'+
+'<button class="hiddenSong" data-cmd="seventh">'+icon('spark')+'<span class="stack"><b>第七颗星</b><small>SU7 彩蛋 · 在线点播</small></span>'+icon('right')+'</button>'+
+tracks.map(([title,artist,key,img],i)=>'<button class="row song '+(!guest&&i===s.track?'sel':'')+'" data-cmd="pick" data-v="'+i+'"><span class="artwork" style="background-image:url(img/'+img+'.webp)"></span><span class="stack"><b class="ell">'+enc(title)+'</b><small>'+artist+'</small></span><small>'+(cues[key]?fmt(cues[key].d):'')+'</small>'+icon(s.track===i&&!music.paused?'pause':'play')+'</button>').join('')+
+(guest?'':'<div class="sep"></div>'+options('loop',['列表循环','单曲循环','随机播放','播完即停'],s.loop))+'<div class="pair">'+btn('credits','音乐与致谢','note')+'</div>');
+$('vol').oninput=e=>{vol(e.target.value);if(guest?.ready)guest.player.setVolume(Math.round(s.volume*100))};if(guest)return;$('seek').oninput=e=>{if(music.readyState>0){music.currentTime=+e.target.value;$('elapsed').textContent=fmt(+e.target.value)}else music.preload='metadata'};listen('musicstate',toggleSound)
 }
-function credits(){panel('音乐与致谢','<p>音乐与本页动画同步播放。《Seventh Star》为本页原创配乐。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
+function credits(){panel('音乐与致谢','<p>两首 SU7 彩蛋由 SoundCloud 在线提供，分别选用 DJ铁柱和 DrCorona 发布的版本。</p><p>《Seventh Star》为本页原创配乐。以下四首录音均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 使用，经过 MP3 转码和节拍分析。</p>'+
 ['https://www.scottbuckley.com.au/library/electric-dreams/','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100889','https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500080','https://www.scottbuckley.com.au/library/starfire/'].map((url,i)=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+tracks[i][0]+'</a> by '+tracks[i][1]+'<br><small>CC BY 4.0 · '+([0,3].includes(i)?'www.scottbuckley.com.au':'incompetech.com')+'</small></p>').join('')+'<div class="sep"></div><p>灵感来自 <a href="https://zwxll.github.io/galaxy-christmas-tree/" target="_blank" rel="noopener">zwxll 的星河粒子圣诞树</a>。本页独立设计和实现，为非官方车主创作。车辆及场景为艺术化示意。</p><p>字体 <a href="type/script-licence.txt">Great Vibes</a>、<a href="type/jost-OFL.txt">Jost</a>　<a href="qr-license.txt">QR Code</a>　<a href="gesture/hand-license.txt">MediaPipe</a></p><div class="pair">'+btn('music','返回歌单')+'</div>')}
 function colors(){return '<div class="colors">'+themes.map(([title,a,b],i)=>'<button data-cmd="palette" data-v="'+i+'" class="'+(i===(s.mode?s.yearTheme:s.theme)?'sel':'')+'"><i style="background:linear-gradient(135deg,'+a+','+b+');box-shadow:0 0 14px '+a+'45"></i>'+title+'</button>').join('')+'</div>'}
 function effects(){
@@ -71,7 +78,7 @@ function help(){panel('操作指南','<p>点击歌名选择音乐。长按车身
 function setWish(){s.wish[s.mode]=$('editWish').value.trim();s.custom[s.mode]=$('editHead').value.trim();s.fire[s.mode]=$('editFire').value.trim()||(s.mode?'2027':'圣诞快乐');s.names[s.mode]=$('editName').value.trim();if(s.mode)s.welcome=$('editWelcome').value.trim()||'欢迎来到';titles();save();closePanel()}
 let idleMenu=0;
 function menuShow(show=true){
-clearTimeout(idleMenu);stage.classList.toggle('off',!show);
+clearTimeout(idleMenu);if(!show&&guest){clearTimeout(guest.prompt);guest.box.style.visibility='hidden'}stage.classList.toggle('off',!show);
 if(show)idleMenu=setTimeout(()=>{if($('curtain').hidden&&$('zoomPhoto').hidden)menuShow(false)},6500)
 }
 function hideUI(){closePanel();menuShow(stage.classList.contains('off'))}
@@ -87,8 +94,10 @@ if(lock){try{await screen.orientation.lock('landscape')}catch{toast('可旋转�
 document.addEventListener('fullscreenchange',()=>{menuShow(!document.fullscreenElement);$('full').innerHTML=icon(document.fullscreenElement?'exit':'full');$('full').setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏');if(!document.fullscreenElement)try{screen.orientation.unlock()}catch{}})
 function command(k,v){let i=+v;switch(k){
 case 'ep':spinExtra(i);break;
-case 'bonusLocal':bonusSlot=i;localBonus.click();break;
-case 'dropLocal':forgetSong(i);break;
+case 'seventh':hiddenMenu();break;
+case 'guestSwitch':streamToggle();closePanel();break;
+case 'guestPanel':closePanel();if(guest)revealWidget(guest);break;
+case 'guestStop':stopGuest();playlist();break;
 case 'end':freezeEnd();break;
 case 'clockFace':returnToClock();break;
 case 'lensMenu':lensMenu();break;
@@ -100,13 +109,12 @@ case 'paintEnd':closePanel();break;
 case 'scene':goScene(i);break;
 case 'modecar':s.rear=!s.rear;s.visibleCar=true;flash=t;driveFrom=t;closePanel();break;
 case 'effect':s.movie=false;if(i===8&&!photoList.length){gallery();return}closePanel();changeEffect(i);break;
-case 'movie':s.movie=!s.movie;lens.free=false;lens.focus=0;closePanel();changeEffect(-1);if(s.movie){lastShot=wall;if(music.paused)startSound();toast('音乐巡游已开启，场景将随音乐切换')}else toast('已停止巡游');break;
+case 'movie':if(guest){toast('音乐巡游可在普通歌单中开启');break}s.movie=!s.movie;lens.free=false;lens.focus=0;closePanel();changeEffect(-1);if(s.movie){lastShot=wall;if(music.paused)startSound();toast('音乐巡游已开启，场景将随音乐切换')}else toast('已停止巡游');break;
 case 'bell':launchBell('test',true);break;
 case 'palette':s[s.mode?'yearTheme':'theme']=i;pal=themes[i];stale=true;burst=1;save();effects();break;
 case 'quality':s.quality=i;level=i===0?4:i===2?0:2;slow=0;resize();settings();break;
 case 'weather':case 'loop':s[k]=i;k==='loop'?playlist():settings();break;
-case 'pick':if(i===s.track)toggleSound();else pickSong(i);closePanel();break;
-case 'musicFile':$('audioPick').click();break;
+case 'pick':if(!guest&&i===s.track)toggleSound();else pickSong(i);closePanel();break;
 case 'music':playlist();break;
 case 'credits':credits();break;
 case 'settings':settings();break;
@@ -133,7 +141,7 @@ case 'download':downloadPoster();break;
 default:if(['visibleCar','rear','rotate','sfx','clock','moving'].includes(k)){s[k]=!s[k];if(k==='rear')s.visibleCar=true;if(k==='moving'||k==='rear')driveFrom=t;settings()}}
 save()}
 listen('writeWish',wishes);listen('song',playlist);listen('list',playlist);listen('greeting',()=>{wishes()});listen('settings',settings);listen('effects',effects);listen('hide',hideUI);listen('reveal',hideUI);listen('full',()=>full(false));
-$('audioPick').onchange=e=>{let files=[...e.target.files];if(!files.length)return;let pos=tracks.length;files.forEach(f=>tracks.push([f.name.replace(/\.[^.]+$/,''),'本地音乐','local',8,URL.createObjectURL(f)]));e.target.value='';pickSong(pos);playlist()};
+$('audioPick')?.remove();
 
 
 function gallery(){panel('星光相册',photoList.length?'<div class="albumgrid">'+photoList.map(({img},i)=>'<button data-cmd="view" data-v="'+i+'" aria-label="查看照片 '+(i+1)+'"><img alt="" src="'+enc(img.src)+'"><i data-erase="'+i+'">×</i></button>').join('')+'</div>':'<p>选择照片后，它们会沿着星环漂浮，也会出现在烟花秀里。轻点一张，就能放大看。</p>',
@@ -147,7 +155,7 @@ async function samplePhotos(){photoList=await Promise.all([0,1,3,4,7].map(i=>pho
 function focusPhoto(i){if(!photoList[i])return;$('zoomPhoto').querySelector('img').src=photoList[i].img.src;$('zoomPhoto').hidden=false}
 listen('zoomPhoto',()=>$('zoomPhoto').hidden=true);listen('photos',gallery);restorePhotos();
 $('imagePick').onchange=async e=>{let skipped=0;for(let f of [...e.target.files]){if(photoList.length===25){skipped++;continue}let url=URL.createObjectURL(f);try{const {img}=await photoImg(url),scale=min(1,1100/max(img.width,img.height)),a=surface(img.width*scale,img.height*scale);a.getContext('2d').drawImage(img,0,0,a.width,a.height);photoList.push(await photoImg(a.toDataURL('image/jpeg',.87)))}catch{skipped++}finally{URL.revokeObjectURL(url)}}e.target.value='';storePhotos();gallery();if(skipped)toast(skipped+' 张因数量或格式限制未能添加')};
-function share(){let qr=qrcode(0,'M');qr.addData(shareUrl());qr.make();panel('分享这一夜','<img class="qr" alt="当前场景和祝福的分享二维码" src="'+qr.createDataURL(5,20)+'"><p>扫码打开当前节日、场景、车漆、粒子配色、内置曲目和祝福。链接含文字与署名，不含照片和本地音乐。</p><div class="pair">'+btn('copy','复制链接','share')+btn('poster','保存海报','photo','','solid')+'</div><p>分享链接直接包含设置，没有云端副本。已发出的链接无法远程撤回。</p>')}
+function share(){let qr=qrcode(0,'M');qr.addData(shareUrl());qr.make();panel('分享这一夜','<img class="qr" alt="当前场景和祝福的分享二维码" src="'+qr.createDataURL(5,20)+'"><p>扫码打开当前节日、场景、车漆、粒子配色、内置曲目和祝福。链接含文字与署名，不含照片和在线彩蛋。</p><div class="pair">'+btn('copy','复制链接','share')+btn('poster','保存海报','photo','','solid')+'</div><p>分享链接直接包含设置，没有云端副本。已发出的链接无法远程撤回。</p>')}
 async function copyUrl(){let v=shareUrl();try{await navigator.clipboard.writeText(v);toast('链接已复制')}catch{panel('复制链接','<input class="text" readonly id="urlcopy"><p>长按选择并复制链接。</p>');$('urlcopy').value=v;$('urlcopy').select()}}
 function poster(){let a=surface(canvas.width,canvas.height),g=a.getContext('2d');g.drawImage(hold.open>.52?hold.screen:canvas,0,0,a.width,a.height);g.scale(D,D);g.textAlign='center';g.textBaseline='middle';g.shadowColor='#598de7';g.shadowBlur=13;g.fillStyle='#fafbff';
 if(s.mode&&hold.open>.5&&hold.age>13&&!stage.classList.contains('noTitle')){
@@ -176,7 +184,7 @@ if(music.paused&&music.currentTime===0)startSound();rocket(x,y,0,s.mode?1.96:1.2
 canvas.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0014),e.clientX,e.clientY)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('zoomPhoto').hidden)$('zoomPhoto').hidden=true;else if(!$('curtain').hidden)closePanel();else if(stage.classList.contains('off'))hideUI();else changeEffect(-1);return}
 if(e.target.tagName==='INPUT'||!$('curtain').hidden||e.metaKey||e.ctrlKey)return;
-let f={' ':()=>s.rotate=!s.rotate,'x':()=>changeEffect(0),g:()=>photoList.length?focusPhoto(hitPhotos.at(-1)?.[3]||0):gallery(),n:()=>pickSong(s.track+1),m:toggleSound,h:hideUI,r:resetView,f:()=>full(),i:resetView,arrowleft:()=>goScene(s.scene-1),arrowright:()=>goScene(s.scene+1)}[e.key.toLowerCase()];if(f){e.preventDefault();f()}});
+let f={' ':()=>s.rotate=!s.rotate,'x':()=>changeEffect(0),g:()=>photoList.length?focusPhoto(hitPhotos.at(-1)?.[3]||0):gallery(),n:()=>stepSong(1),m:streamToggle,h:hideUI,r:resetView,f:()=>full(),i:resetView,arrowleft:()=>goScene(s.scene-1),arrowright:()=>goScene(s.scene+1)}[e.key.toLowerCase()];if(f){e.preventDefault();f()}});
 let cameraActive=false,detector=null,camTick,liveStream;
 function cameraInfo(){panel('摄像头手势','<p>张开手掌散开星河，握拳复原。捏合拇指和食指放大照片，松开放回。依次伸出三、二、一根手指启动烟花。</p><p>手部识别在本机运行。需要前置摄像头和网页相机权限。部分车机无法提供相机画面，可直接触控。</p><div class="pair">'+btn('camOn','开启手势','','','solid')+'</div>')}
 function stopCamera(){cameraActive=false;clearInterval(camTick);if(liveStream)liveStream.getTracks().forEach(tr=>tr.stop());$('camera').srcObject=null;$('live').hidden=true;if(detector){detector.close();detector=null}}
@@ -209,51 +217,119 @@ $('panel').classList.add('paints');
 $('pickColor').oninput=e=>{s.paint=e.target.value;s.visibleCar=true;document.querySelectorAll('.carColors button').forEach(b=>{b.classList.remove('sel');b.setAttribute('aria-pressed','false')});save()}}
 listen('paint',paintMenu);
 
-// Hidden tracks go through the same audio element, analyser and transport as the main playlist.
-const personalTunes=['雷军进行曲','Are You OK?'],savedFiles=[null,null];
-let bonusSlot=0;
+// The two guest tracks are served only by the publisher's SoundCloud widgets.
+const guests=[
+ {title:'雷军进行曲',artist:'DJ铁柱',id:'1895649273',detail:'爽文男主雷神 BGM　2:18'},
+ {title:'Are You OK?',artist:'DrCorona',id:'213446337',detail:'小米发布会混音　2:12'}
+];
+let widgetScript;
+function loadWidget(){
+ if(window.SC?.Widget)return Promise.resolve(window.SC.Widget);
+ if(!widgetScript)widgetScript=new Promise((resolve,reject)=>{
+  const el=document.createElement('script');el.src='https://w.soundcloud.com/player/api.js';
+  el.async=true;el.onload=()=>window.SC?.Widget?resolve(window.SC.Widget):reject();
+  el.onerror=()=>{el.remove();reject()};document.head.appendChild(el)
+ }).catch(()=>{widgetScript=null;return null});
+ return widgetScript
+}
 function hiddenMenu(){
  clearTimeout(holdCar);menuShow();hintUntil=t;
- let cards=personalTunes.map((name,i)=>'<button class="hiddenSong" data-cmd="'+(savedFiles[i]?'ep':'bonusLocal')+'" data-v="'+(i+1)+'">'+icon('note')+'<span class="stack"><b>'+name+'</b><small class="ell">'+(savedFiles[i]?enc(savedFiles[i].name):'选择本地歌曲')+'</small></span>'+icon(savedFiles[i]?'play':'plus')+'</button>'+(savedFiles[i]?'<button class="row" data-cmd="dropLocal" data-v="'+i+'"><small>移除此设备上的歌曲</small>'+icon('close')+'</button>':'')).join('');
- panel('第七颗星','<div style="letter-spacing:.2em;color:var(--ice);font-size:.9em">SU7　/　MIDNIGHT DRIVE</div>'+
- '<button class="hiddenSong" data-cmd="ep" data-v="0">'+icon('spark')+'<span class="stack"><b>Seventh Star · 第七颗星</b><small>原创电子乐　1:38</small></span>'+icon('play')+'</button>'+
- label('我的本地彩蛋')+cards+'<p>下方两首须首次选择音频文件。仅保存在当前设备，不上传，不随链接分享。</p>');
+ const cards=guests.map(({title,artist,detail},i)=>{
+  const playing=guest?.i===i&&guest.playing;
+  return '<button class="hiddenSong" data-cmd="ep" data-v="'+(i+1)+'">'+icon('note')+
+   '<span class="stack"><b>'+title+'</b><small class="ell">'+artist+' · '+detail+'</small></span>'+icon(playing?'pause':'play')+'</button>'
+ }).join('');
+ panel('第七颗星','<div style="letter-spacing:.2em;color:var(--gold);font-size:.9em">SU7　/　MIDNIGHT DRIVE</div>'+
+ cards+'<button class="hiddenSong" data-cmd="ep" data-v="0">'+icon('spark')+'<span class="stack"><b>Seventh Star · 第七颗星</b><small>原创电子乐　1:38</small></span>'+icon('play')+'</button>'+
+ '<p>轻点歌名播放，长按车身切歌。前两首由 SoundCloud 在线提供。</p>'+
+ '<div class="pair">'+btn('music','全部音乐','list')+'</div>')
+}
+function streamStatus(g,msg){
+ if(guest!==g)return;
+ g.status.textContent=msg;
+ $('track').textContent=g.song.title;$('by').textContent=g.song.artist+' · SoundCloud';
+ $('album').style.backgroundImage='url(img/7.webp)';
+ const label=g.playing?'暂停':'播放';
+ $('play').innerHTML=icon(g.playing?'pause':'play');$('play').setAttribute('aria-label',label);$('play').title=label;
+ if($('guestToggle'))$('guestToggle').innerHTML=icon(g.playing?'pause':'play')+label;
+}
+function revealWidget(g){
+ if(guest!==g)return;
+ clearTimeout(g.prompt);g.box.style.visibility='visible';menuShow();
+}
+function stopGuest(){
+ const g=guest;if(!g)return;
+ guest=null;clearTimeout(g.prompt);clearTimeout(g.timeout);clearTimeout(g.collapse);
+ if(g.player)for(const name of g.events)g.player.unbind(name);
+ g.box.remove();updateSong()
+}
+function streamToggle(){
+ const g=guest;
+ if(!g)return toggleSound();
+ if(!g.ready){revealWidget(g);return}
+ if(g.playing)g.player.pause();
+ else{g.player.play();clearTimeout(g.prompt);g.prompt=setTimeout(()=>{if(!g.playing)revealWidget(g)},2600)}
+}
+function startGuest(i){
+ stopGuest();music.pause();
+ const song=guests[i],box=document.createElement('section');
+ box.className='glass';box.setAttribute('aria-label',song.title+' · SoundCloud');
+ box.style.cssText='position:absolute;z-index:6;left:max(var(--edgeX),env(safe-area-inset-left));width:min(360px,92vw);bottom:min(38vh,calc(var(--edgeY) + 6em));background:#0b1934f5;padding:8px;border-radius:18px;overflow:hidden;max-height:60vh;overflow-y:auto';
+ box.innerHTML='<div style="display:flex;align-items:center;gap:6px;margin:0 2px 6px 8px"><small role="status" style="flex:1;color:#d2e4f9">正在连接音源…</small><button class="round" aria-label="重新加载歌曲">'+icon('reset')+'</button><button class="round" aria-label="收起播放器">'+icon('hide')+'</button><button class="round" aria-label="停止彩蛋">'+icon('close')+'</button></div>';
+ const frame=document.createElement('iframe');
+ frame.title=song.title+' · '+song.artist;frame.allow='autoplay; encrypted-media';
+ frame.style.cssText='width:100%;height:125px;border:0;border-radius:11px;display:block;background:#f3f3f3';
+ frame.src='https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/soundcloud%253Atracks%253A'+song.id+'&color=%23b98042&auto_play=true&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&show_artwork=false';
+ const g=guest={i,song,box,status:box.querySelector('small'),events:[],ready:false,playing:false};
+ const [retry,fold,stop]=box.querySelectorAll('button');
+ retry.onclick=()=>startGuest(i);fold.onclick=()=>{box.style.visibility='hidden';menuShow()};stop.onclick=()=>stopGuest();
+ box.style.visibility='hidden';box.appendChild(frame);stage.appendChild(box);menuShow();
+ g.prompt=setTimeout(()=>{if(!g.playing)revealWidget(g)},4200);
+ streamStatus(g,'正在连接音源…');$('by').textContent='正在连接 SoundCloud…';
+ g.timeout=setTimeout(()=>{if(guest===g&&!g.playing)streamStatus(g,g.ready?'轻点下方播放键':'未连上音源，可点 ↻ 重试')},12000);
+ loadWidget().then(Widget=>{
+  if(guest!==g)return;
+  if(!Widget){clearTimeout(g.timeout);streamStatus(g,'请使用下方播放键');revealWidget(g);return}
+  const player=g.player=Widget(frame);
+  function on(key,fn){
+   const event=Widget.Events[key];if(!event)return;
+   g.events.push(event);player.bind(event,data=>{if(guest===g)fn(data)})
+  }
+  on('PLAY',()=>{
+   if(g.playing)return;
+   music.pause();g.playing=true;clearTimeout(g.prompt);burst=1;clearTimeout(g.timeout);clearTimeout(g.collapse);
+   streamStatus(g,'正在播放 · '+song.artist);
+   g.collapse=setTimeout(()=>{if(g.playing)box.style.visibility='hidden'},1800)
+  });
+  on('PLAY_PROGRESS',data=>{
+   if(!g.playing||!Number.isFinite(data?.currentPosition))return;
+   const sec=Math.floor(data.currentPosition/1000);
+   if(sec===g.elapsed)return;
+   g.elapsed=sec;
+   $('by').textContent=song.artist+' · SoundCloud · '+fmt(sec)
+  });
+  on('PAUSE',()=>{g.playing=false;clearTimeout(g.collapse);streamStatus(g,'已暂停')});
+  on('FINISH',()=>{g.playing=false;box.style.visibility='hidden';streamStatus(g,'已播完')});
+  on('ERROR',()=>{clearTimeout(g.timeout);g.playing=false;streamStatus(g,'音源暂不可用，点 ↻ 重试');revealWidget(g)});
+  on('READY',()=>{
+   g.ready=true;player.setVolume(Math.round(s.volume*100));
+   if(!g.playing){streamStatus(g,'如未响起，轻点下方播放键');player.play()}
+  })
+ })
 }
 function spinExtra(i){
- let song=i?savedFiles[i-1]:null;
- if(i&&!song){bonusSlot=i;localBonus.click();return}
- let key=i?'special'+i:'seven',index=tracks.findIndex(a=>a[2]===key);
- let item=i?[personalTunes[i-1],'本地音乐',key,7,URL.createObjectURL(song)]:['Seventh Star','Midnight Drive',key,0];
- if(index<0){index=tracks.length;tracks.push(item)}
- else{if(tracks[index][4])URL.revokeObjectURL(tracks[index][4]);tracks[index]=item}
- closePanel();pickSong(index);
- if(hold.open<.5){s.moving=s.visibleCar=true;s.movie=false;releaseEnd();lens.free=false;lens.focus=0;changeEffect(-1);reprise(0)}
- menuShow(false)
-}
-function songDB(){return new Promise((yes,no)=>{
- if(!window.indexedDB){no();return}
- let r=indexedDB.open('starry-audio',1);r.onupgradeneeded=()=>r.result.createObjectStore('tracks');r.onerror=()=>no();r.onsuccess=()=>yes(r.result)
-})}
-async function fetchSongs(){
- try{let db=await songDB(),tx=db.transaction('tracks');
- for(let i=0;i<2;i++){let req=tx.objectStore('tracks').get(i);req.onsuccess=()=>{if(!savedFiles[i]&&req.result)savedFiles[i]=req.result}}
- tx.oncomplete=()=>db.close()}catch{}
-}
-async function saveBonus(i,file){
- savedFiles[i]=file;
- try{let db=await songDB();let tx=db.transaction('tracks','readwrite'),o=tx.objectStore('tracks');if(file)o.put(file,i);else o.delete(i);
- tx.onabort=()=>toast('当前设备暂时无法长期保存音频');tx.oncomplete=()=>db.close()}catch{toast('本次可播放，当前设备无法长期保存音频')}
-}
-function forgetSong(i){
- let ix=tracks.findIndex(a=>a[2]==='special'+(i+1));
- if(ix>=0){
-  if(s.track===ix)pickSong(0,false);
-  if(s.track>ix)s.track--;
-  URL.revokeObjectURL(tracks[ix][4]);tracks.splice(ix,1)
+ closePanel();
+ if(i&&guest?.i===i-1){if(!guest.ready){startGuest(i-1);return}streamToggle();return}
+ if(i){s.movie=false;startGuest(i-1)}
+ else{
+  let index=tracks.findIndex(a=>a[2]==='seven');
+  if(index<0)index=tracks.push(['Seventh Star','Midnight Drive','seven',0])-1;
+  pickSong(index);menuShow(false)
  }
- saveBonus(i,null);hiddenMenu()
+ if(hold.open<.5){s.moving=s.visibleCar=true;s.movie=false;releaseEnd();lens.free=false;lens.focus=0;changeEffect(-1);reprise(0)}
 }
-fetchSongs();
+music.addEventListener('pause',()=>{if(guest)streamStatus(guest,guest.status.textContent)});
+window.addEventListener('pagehide',stopGuest);
 let holdCar,secretFromHold=false;
 function carDown(e){
  clearTimeout(holdCar);secretFromHold=false;
@@ -271,11 +347,6 @@ function topTap(x,y){
  if(hold.open>.5&&hold.frame)return Math.hypot(x-(s.mode?W*.5:hold.frame.x+hold.frame.w*.678),y-H*(s.mode?.403:.075))<max(46,H*.093);
  if(fx!==-1||film.tree<.89||showNumber||showFire)return false;
  return Math.hypot(x-cx,y-(cy-R*(s.mode?.05:.514)))<max(37/lens.z,R*(s.mode?.166:.109))
-}
-const localBonus=document.createElement('input');localBonus.type='file';localBonus.accept='audio/*,.wav,.m4a,.mp3,.ogg';localBonus.hidden=true;stage.appendChild(localBonus);
-localBonus.onchange=()=>{
- let file=localBonus.files[0];if(!file)return;
- localBonus.value='';saveBonus(bonusSlot-1,file);spinExtra(bonusSlot)
 }
 music.addEventListener('error',()=>{if(music.error&&music.error.code!==1)toast('音频无法读取，请换一首或选择可播放的 MP3 文件。')});
 if(s.mode&&openingShot==='clock'){s.clock=1;reprise(9.4)}
@@ -308,3 +379,5 @@ if(openingShot==='full'){
   through.from=t;through.mode=1
  }
 }
+
+if(openingShot==='bonus')hiddenMenu();
